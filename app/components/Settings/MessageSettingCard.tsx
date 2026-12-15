@@ -42,6 +42,10 @@ export default function MessageSettingCard({
     buttonType,
     durationOptions,
     durationDescription,
+    // optional title and Turn on/off button for the send-time row (used by the first abandoned-cart message)
+    durationTitle = "",
+    durationActivatedKey,
+    durationButtonType,
     hint,
     bare = false,
     bareClassName = 'pb-6',
@@ -132,8 +136,14 @@ export default function MessageSettingCard({
                         </div>
                     }
                     className='px-4 pb-4 pt-3'
-                    title={""}
+                    title={durationTitle}
                     description={durationDescription}
+                    buttonType={durationButtonType}
+                    activateButtonTitle={durationActivatedKey && settings[durationActivatedKey] ? t("aiSettings.turnOff") : t("aiSettings.turnOn")}
+                    isActivateButtonLoading={Boolean(durationButtonType) && loading.activeButton === durationButtonType}
+                    isActivateButtonDisabled={isDisabled || loading.activeButton}
+                    handleActivateButton={handleActivateButton}
+                    isActivated={durationActivatedKey ? settings[durationActivatedKey] : false}
                 />
             ))}
         </Wrapper>

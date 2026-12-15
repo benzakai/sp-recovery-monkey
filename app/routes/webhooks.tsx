@@ -15,6 +15,7 @@ import { processOrderFulfillments } from "~/services/webhooks/orderHandlers/proc
 import fireStoreUpdateService from "~/services/fireStoreUpdateService";
 import { handleBulkOperationFinish } from "~/services/webhooks/bulkOperationHandlers/handleBulkOperationFinish";
 import { logoutInstance, deleteInstanceAccount } from "~/services/instance/instanceService";
+import { createHmac, timingSafeEqual } from "crypto";
 
 const firestoreDatabase = new Firestore();
 const checkoutCollection = firestoreDatabase.collection('users');
@@ -216,13 +217,53 @@ const checkSubscriptionStatus = async (storeId: string) => {
   return true;
 };
 
+// With expiring offline tokens, authenticate.webhook() tries to refresh an expired token before
+// returning. On app/uninstalled Shopify has already revoked the token, so that refresh fails and
+// the library throws before our code runs, which skipped the whole uninstall cleanup.
+// This verifies the uninstall webhook's HMAC with the app secret (the same check the library does)
+// so the cleanup can still run. The cleanup itself needs no Shopify access.
+const authenticateUninstallWithoutSession = async (request: Request) => {
+  if (request.headers.get("x-shopify-topic") !== "app/uninstalled") return null;
+
+  const hmac = request.headers.get("x-shopify-hmac-sha256");
+  const shop = request.headers.get("x-shopify-shop-domain");
+  const secret = process.env.SHOPIFY_API_SECRET;
+  if (!hmac || !shop || !secret) return null;
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/.test(shop)) return null;
+
+  const rawBody = await request.text();
+  const expected = createHmac("sha256", secret).update(rawBody, "utf8").digest();
+  const received = Buffer.from(hmac, "base64");
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
+
+  return {
+    topic: "APP_UNINSTALLED",
+    shop,
+    session: undefined,
+    admin: undefined,
+    payload: JSON.parse(rawBody),
+  };
+};
+
 // Webhook handler
 export const action = async ({ request }: ActionFunctionArgs) => {
   const authStart = Date.now();
-  const { topic, shop, session, admin, payload } = await authenticate.webhook(request);
+  // authenticate.webhook() reads the body, so keep a copy for the uninstall fallback
+  const fallbackRequest = request.clone();
+  let webhook: { topic: string; shop: string; session: any; admin: any; payload: any };
+  try {
+    webhook = await authenticate.webhook(request);
+  } catch (error) {
+    const uninstallWebhook = await authenticateUninstallWithoutSession(fallbackRequest).catch(() => null);
+    if (!uninstallWebhook) throw error;
+    console.warn(`[WEBHOOK] Token refresh failed for app/uninstalled, continuing with verified HMAC | Shop: ${uninstallWebhook.shop}`);
+    webhook = uninstallWebhook;
+  }
+  const { topic, shop, session, admin, payload } = webhook;
   logTiming(`[WEBHOOK] Authenticate`, authStart, { topic, shop });
 
-  if (!admin && topic !== "SHOP_REDACT") {
+  // APP_UNINSTALLED cleanup needs no Admin API access, so it runs even without a usable session
+  if (!admin && topic !== "SHOP_REDACT" && topic !== "APP_UNINSTALLED") {
     console.error(`[WEBHOOK ERROR] Unauthorized webhook attempt - Topic: ${topic} | Shop: ${shop}`);
     throw new Response();
   }
@@ -403,17 +444,17 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
         logTiming(`[APP_UNINSTALLED] Firestore create uninstalled date`, fsStart);
 
         const delSubStart = Date.now();
-        await deleteSubscriptionData(session?.shop as string);
+        await deleteSubscriptionData(shop);
         logTiming(`[APP_UNINSTALLED] Delete subscription`, delSubStart);
 
         const delAppStart = Date.now();
-        await deleteAppInstalledDate(session?.shop as string);
+        await deleteAppInstalledDate(shop);
         logTiming(`[APP_UNINSTALLED] Delete app installed date`, delAppStart);
 
         const updateStart = Date.now();
         await fireStoreUpdateService(
           "onboardingProgress",
-          session?.shop as string,
+          shop,
           { hideOnboarding: false }
         );
         logTiming(`[APP_UNINSTALLED] Update onboarding progress`, updateStart);
@@ -422,9 +463,8 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
         await publishMessagePubSubService("uninstall", JSON.stringify(payload));
         logTiming(`[APP_UNINSTALLED] Publish to PubSub`, pubStart);
 
-        if (session) {
-          await db.session.deleteMany({ where: { shop } });
-        }
+        // Always remove the sessions: after uninstall their tokens are revoked
+        await db.session.deleteMany({ where: { shop } });
 
         // deleting instance data
         try {

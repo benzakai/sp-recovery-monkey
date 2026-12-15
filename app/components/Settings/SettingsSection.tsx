@@ -1,4 +1,4 @@
-import { Badge, Banner, BlockStack, Button, Card, InlineStack, Select, Text, Thumbnail } from '@shopify/polaris'
+import { Badge, Banner, BlockStack, Button, Card, InlineStack, Text, Thumbnail } from '@shopify/polaris'
 import React from 'react'
 import SkeletonLoading from './SkeletonLoading'
 import SettingsSecondBlock from './SettingsSecondBlock'
@@ -19,47 +19,13 @@ export default function SettingsSection({
     permissions,
     isMessageLoading
 }: any) {
-    const options = [
-        { label: t("settings.durationLable10Min"), value: 'After 10 min' },
-        { label: t("settings.durationLable15Min"), value: 'After 15 min' },
-        { label: t("settings.durationLable20Min"), value: 'After 20 min' },
-        { label: t("settings.durationLable25Min"), value: 'After 25 min' },
-        { label: t("settings.durationLable30Min"), value: 'After 30 min' },
-        { label: t("settings.durationLable60Min"), value: 'After 60 min' },
-    ];
     return (
         <div className='setting-block'>
             <div className='settings_secion-1 setting_right_cart'>
 
                 <BlockStack gap="400">
                     <Card roundedAbove="sm">
-                        {isSettingsLoading ? (
-                            <SkeletonLoading />
-                        ) : (
-                            <SettingsSecondBlock
-                                children={
-                                    <div className="w-full md:w-1/3 field">
-                                        <Select
-                                            options={options}
-                                            label=""
-                                            onChange={(v) => {
-                                                setSettings({ ...settings, durationToSendMessage: v })
-                                            }}
-                                            value={settings.durationToSendMessage}
-                                        />
-                                    </div>
-                                }
-                                title={t("settings.scheduleMessages")}
-                                description={t("settings.scheduleMessagesDescription")}
-                                activateButtonTitle={settings.isDurationToSendMessageActivated ? t("aiSettings.turnOff") : t("aiSettings.turnOn")}
-                                isActivateButtonLoading={loading.activeButton === "durationToSendMessageActivateButton"}
-                                isActivateButtonDisabled={loading.activeButton}
-                                handleActivateButton={handleActivateButton}
-                                buttonType={"durationToSendMessageActivateButton"}
-                                isActivated={settings.isDurationToSendMessageActivated}
-                            />
-                        )}
-                        <div className='border-t border-[#e1e3e5] my-3'></div>
+                        {/* "Schedule messages" moved to the first message on the WhatsApp Recovery Automation page */}
                         {isSettingsLoading ? (
                             <SkeletonLoading
 

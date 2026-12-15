@@ -24,7 +24,14 @@ const proMessages = [
     { messageKey: "reviewRequestMessage", textKey: "reviewRequest", durationKey: "durationToSendReviewRequest", activatedKey: "isReviewRequestActivated", buttonType: "reviewRequestActivateButton", titleKey: "reviewRequestTitle", descriptionKey: "settings.reviewRequestDescription", defaultDuration: REVIEW_REQUEST_DURATIONS[0], hintKey: "settings.reviewRequestLinkHint" },
 ];
 
-// The first (abandoned cart) message has no Pro gate; its on/off flag lives in the settings doc and defaults to on.
+// The first (abandoned cart) message has no Pro gate. Its send time and on/off flag ("Schedule messages",
+// previously on the Settings page) live in the Firestore "settings" doc; the flag defaults to on.
+const firstMessageTiming = {
+    durationKey: "durationToSendMessage",
+    activatedKey: "isDurationToSendMessageActivated",
+    buttonType: "durationToSendMessageActivateButton",
+    defaultDuration: "After 10 min",
+};
 
 const sameMessage = (a: any, b: any) => a?.header === b?.header && a?.content === b?.content;
 
@@ -44,6 +51,7 @@ export default function WhatsappAutomation() {
 
     const dirty = () =>
         !sameMessage(settings.mainMessage, saved.mainMessage) ||
+        settings[firstMessageTiming.durationKey] !== saved[firstMessageTiming.durationKey] ||
         proMessages.some(({ messageKey, durationKey }) =>
             !sameMessage(settings[messageKey], saved[messageKey]) || (durationKey && settings[durationKey] !== saved[durationKey]));
 
@@ -61,7 +69,11 @@ export default function WhatsappAutomation() {
                     fetch('/api/getMainCustomMessage').then(r => r.json()),
                 ]);
                 const data = settingsRes?.data || {};
-                const loaded: any = { mainMessage: mainRes?.messageData || { header: "", content: "" } };
+                const loaded: any = {
+                    mainMessage: mainRes?.messageData || { header: "", content: "" },
+                    [firstMessageTiming.durationKey]: data[firstMessageTiming.durationKey] || firstMessageTiming.defaultDuration,
+                    [firstMessageTiming.activatedKey]: data[firstMessageTiming.activatedKey] ?? true,
+                };
                 for (const { messageKey, textKey, durationKey, activatedKey, defaultDuration } of proMessages) {
                     loaded[messageKey] = {
                         header: t(`settings.${textKey}HeadingText`),
@@ -102,7 +114,7 @@ export default function WhatsappAutomation() {
         });
     };
 
-    // Saves only what changed. saveSettings merges, so the schedule and language settings are untouched.
+    // Saves the messages and their timings. saveSettings merges, so the language settings are untouched.
     const save = async (next: any) => {
         try {
             setSaving("doLoad");
@@ -112,12 +124,16 @@ export default function WhatsappAutomation() {
                 await post('/api/sendPubSubData', { message: next.mainMessage, topicNames: ['message'] });
                 manageOnboarding({ data: { step1: { editMessage: true } }, shop });
             }
-            const settingsData = normalizeSettingsMessageTemplates(Object.fromEntries(
-                proMessages.flatMap(({ messageKey, durationKey, activatedKey }) => [
-                    [messageKey, next[messageKey]],
-                    ...(durationKey ? [[durationKey, next[durationKey]]] : []),
-                    [activatedKey, Boolean(next[activatedKey])],
-                ])));
+            const settingsData = normalizeSettingsMessageTemplates({
+                [firstMessageTiming.durationKey]: next[firstMessageTiming.durationKey],
+                [firstMessageTiming.activatedKey]: Boolean(next[firstMessageTiming.activatedKey]),
+                ...Object.fromEntries(
+                    proMessages.flatMap(({ messageKey, durationKey, activatedKey }) => [
+                        [messageKey, next[messageKey]],
+                        ...(durationKey ? [[durationKey, next[durationKey]]] : []),
+                        [activatedKey, Boolean(next[activatedKey])],
+                    ])),
+            });
             const res = await (await post('/api/saveSettings', settingsData)).json();
             if (!res.success) throw new Error("settings save failed");
             const fullSettings = { ...rawSettings, ...settingsData };
@@ -136,7 +152,7 @@ export default function WhatsappAutomation() {
     };
 
     const handleActivateButton = async (buttonType: string) => {
-        const entry = proMessages.find((m) => m.buttonType === buttonType);
+        const entry = [firstMessageTiming, ...proMessages].find((m) => m.buttonType === buttonType);
         if (!entry) return;
         setActiveButton(buttonType);
         // Toggle applies to what is already saved so unsaved text edits are not published by accident.
@@ -198,7 +214,12 @@ export default function WhatsappAutomation() {
                                     description=""
                                     availableOn=""
                                     messageKey="mainMessage"
-                                    durationKey={undefined}
+                                    durationKey={firstMessageTiming.durationKey}
+                                    durationOptions={minuteOptions}
+                                    durationTitle={t("settings.scheduleMessages")}
+                                    durationDescription={t("settings.scheduleMessagesDescription")}
+                                    durationActivatedKey={firstMessageTiming.activatedKey}
+                                    durationButtonType={firstMessageTiming.buttonType}
                                     hint={t("automation.recommendation")}
                                 />
                                 {proMessages.map(({ messageKey, durationKey, activatedKey, buttonType, titleKey, descriptionKey, hintKey }) => (
