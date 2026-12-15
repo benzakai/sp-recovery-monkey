@@ -1,5 +1,6 @@
 import { Firestore } from "@google-cloud/firestore";
 import db from '../db.server';
+import { getOfflineSession } from './getOfflineSession';
 
 const firestoreDatabase = new Firestore();
 
@@ -91,7 +92,9 @@ export default async function storeStatsDataCount() {
     try {
         console.log("..................storeStatsDataCount function started processing data.....................");
         const sessions = await db.session.findMany(); // finding all the store session to check storeStats
-        for (const session of sessions) {
+        for (const sessionRow of sessions) {
+            // renews the access token if it has expired (falls back to the stored row if it can't)
+            const session = (await getOfflineSession(sessionRow.shop)) ?? sessionRow;
             const ordersCountData = await getOrdersCount(session);
             // console.log("ordersCountDat===>", ordersCountData);
             if (!ordersCountData?.success) {

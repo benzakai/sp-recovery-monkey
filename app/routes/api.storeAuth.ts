@@ -1,7 +1,14 @@
 import { ActionFunctionArgs } from "@remix-run/node";
 import prisma from "~/db.server";
+import { getOfflineSession } from "~/services/getOfflineSession";
 
 const API_SECRET = process.env.INTERNAL_API_SECRET;
+const RENEW_BATCH_SIZE = 10;
+
+// When the access token expires (ISO string), or null for old non-expiring tokens
+function toExpiresAt(expires: Date | string | null | undefined) {
+    return expires ? new Date(expires).toISOString() : null;
+}
 
 function isValidShopDomain(shop: string): boolean {
     const shopRegex = /^[a-zA-Z0-9][a-zA-Z0-9\-]*\.myshopify\.com$/;
@@ -36,10 +43,20 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
         if (shop === "All") {
             const allSessions = await prisma.session.findMany();
-            const allData = allSessions.map(session => ({
-                shopID: session.shop,
-                accessToken: session.accessToken
-            }));
+            const allData: any[] = [];
+            // renew expired tokens in small batches so the caller always gets valid tokens
+            for (let i = 0; i < allSessions.length; i += RENEW_BATCH_SIZE) {
+                const batch = allSessions.slice(i, i + RENEW_BATCH_SIZE);
+                const renewed = await Promise.all(batch.map(async (sessionRow) => {
+                    const session = (await getOfflineSession(sessionRow.shop)) ?? sessionRow;
+                    return {
+                        shopID: session.shop,
+                        accessToken: session.accessToken,
+                        expiresAt: toExpiresAt(session.expires),
+                    };
+                }));
+                allData.push(...renewed);
+            }
             return jsonResponse({ success: true, data: allData }, 200);
         }
 
@@ -47,7 +64,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
             return jsonResponse({ success: false, message: "Invalid 'shop' parameter" }, 400);
         }
 
-        const data = await prisma.session.findFirst({ where: { shop } });
+        // renews the access token if it has expired
+        const data = await getOfflineSession(shop);
 
         if (!data) {
             return jsonResponse({ success: false, message: "No data found for the provided shop" }, 404);
@@ -56,6 +74,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         const dataToSend = {
             shopID: data.shop,
             accessToken: data.accessToken,
+            expiresAt: toExpiresAt(data.expires),
         };
 
         return jsonResponse({ success: true, data: dataToSend }, 200);

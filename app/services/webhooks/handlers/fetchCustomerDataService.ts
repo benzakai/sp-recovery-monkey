@@ -1,11 +1,11 @@
-import prisma from "~/db.server";
+import { getOfflineSession } from "~/services/getOfflineSession";
 
 export async function fetchCustomerDataService({ shop, email }: { shop: string, email: string }) {
     try {
         if (!shop || !email) {
             throw new Error("Shop and email are required parameters");
         }
-        const shopData = await prisma.session.findFirst({ where: { shop } });
+        const shopData = await getOfflineSession(shop);
         if (!shopData) {
             return { success: false, error: "Session not found for the shop" };
         }

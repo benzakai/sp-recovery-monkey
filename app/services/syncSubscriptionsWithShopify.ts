@@ -1,4 +1,5 @@
 import db from '../db.server';
+import { getOfflineSession } from './getOfflineSession';
 import fireStoreCreateService from "./fireStoreCreateService";
 import fireStoreFetchService from "./fireStoreFetchService";
 
@@ -46,9 +47,11 @@ const getActiveSubscription = async (session: any) => {
     return { success: true, activeSub };
 }
 
-const syncStoreSubscription = async (session: any, dryRun: boolean, dryRunDetails: any[]) => {
-    const shop = session.shop;
+const syncStoreSubscription = async (sessionRow: any, dryRun: boolean, dryRunDetails: any[]) => {
+    const shop = sessionRow.shop;
     try {
+        // renews the access token if it has expired (falls back to the stored row if it can't)
+        const session = (await getOfflineSession(shop)) ?? sessionRow;
         const shopifyResult = await getActiveSubscription(session);
         if (!shopifyResult.success) {
             console.log(`[syncSubscriptions] Skipped ${shop}: ${shopifyResult.reason}`);

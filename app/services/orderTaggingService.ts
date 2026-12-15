@@ -1,5 +1,5 @@
 import { FieldValue, Firestore } from "@google-cloud/firestore";
-import prisma from "~/db.server";
+import { getOfflineSession } from "./getOfflineSession";
 import fireStoreCreateService from "./fireStoreCreateService";
 
 const firestoreDatabase = new Firestore();
@@ -15,7 +15,7 @@ const logAction = (level: 'INFO' | 'ERROR' | 'SUCCESS', shop: string, message: s
 
 async function getSession(shop: string) {
     try {
-        const data = await prisma.session.findFirst({ where: { shop } });
+        const data = await getOfflineSession(shop);
         if (data) return data;
     } catch (error) {
         logAction('ERROR', shop, `Failed to get session from DB`, error);

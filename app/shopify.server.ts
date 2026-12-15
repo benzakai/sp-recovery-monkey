@@ -7,7 +7,6 @@ import {
   DeliveryMethod,
 } from "@shopify/shopify-app-remix/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
-import { restResources } from "@shopify/shopify-api/rest/admin/2024-07";
 import prisma from "./db.server";
 import { getShopDetails, setAppInstalledDate } from "./services/sendDataFromWebhooks";
 import { getAppInstalledDate } from "./services/sendDataFromWebhooks";
@@ -100,53 +99,37 @@ const shopify = shopifyApp({
       }
     },
   },
+  // Library v4 only accepts subscription plans in the `lineItems` format.
+  // Test mode is controlled by `isTest` in each billing.request()/require() call.
   billing: {
     [STARTER_PLAN]: {
-      amount: 19,
       trialDays: 7,
-      isTest: false,
-      currencyCode: 'USD',
-      interval: BillingInterval.Every30Days,
+      lineItems: [{ amount: 19, currencyCode: 'USD', interval: BillingInterval.Every30Days }],
     },
     [PRO_PLAN]: {
-      amount: 49,
       trialDays: 7,
-      isTest: false,
-      currencyCode: 'USD',
-      interval: BillingInterval.Every30Days,
+      lineItems: [{ amount: 49, currencyCode: 'USD', interval: BillingInterval.Every30Days }],
     },
     [ADVANCE_PLAN]: {
-      amount: 99,
       trialDays: 7,
-      isTest: false,
-      currencyCode: 'USD',
-      interval: BillingInterval.Every30Days,
+      lineItems: [{ amount: 99, currencyCode: 'USD', interval: BillingInterval.Every30Days }],
     },
     [STARTER_PLAN_YEARLY]: {
-      amount: 205.2,
       trialDays: 7,
-      isTest: false,
-      currencyCode: 'USD',
-      interval: BillingInterval.Annual,
+      lineItems: [{ amount: 205.2, currencyCode: 'USD', interval: BillingInterval.Annual }],
     },
     [PRO_PLAN_YEARLY]: {
-      amount: 470.4,
       trialDays: 7,
-      isTest: false,
-      currencyCode: 'USD',
-      interval: BillingInterval.Annual,
+      lineItems: [{ amount: 470.4, currencyCode: 'USD', interval: BillingInterval.Annual }],
     },
     [ADVANCE_PLAN_YEARLY]: {
-      amount: 831.6,
       trialDays: 7,
-      isTest: false,
-      currencyCode: 'USD',
-      interval: BillingInterval.Annual,
+      lineItems: [{ amount: 831.6, currencyCode: 'USD', interval: BillingInterval.Annual }],
     }
   },
-  restResources,
   future: {
     unstable_newEmbeddedAuthStrategy: true,
+    expiringOfflineAccessTokens: true,
   },
   ...(process.env.SHOP_CUSTOM_DOMAIN
     ? { customShopDomains: [process.env.SHOP_CUSTOM_DOMAIN] }

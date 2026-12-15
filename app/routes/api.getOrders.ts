@@ -1,20 +1,33 @@
 import { ActionFunctionArgs } from "@remix-run/node";
 import { authenticate } from "../shopify.server";
 
-export async function loader({ request }: ActionFunctionArgs) {
-    const { admin, session, shop } = await authenticate.admin(request);
+// REST was removed from @shopify/shopify-app-remix v4, so this uses the GraphQL Admin API.
+const ORDERS_QUERY = `#graphql
+  query getOrders($first: Int!) {
+    orders(first: $first, sortKey: CREATED_AT, reverse: true) {
+      edges {
+        node {
+          id
+          name
+          createdAt
+          displayFinancialStatus
+          displayFulfillmentStatus
+          totalPriceSet { shopMoney { amount currencyCode } }
+          customer { id email phone }
+        }
+      }
+    }
+  }
+`;
 
-    const date = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    const newDate = new Date(Date.now() - 10 * 60 * 1000);
-    const current = new Date(Date.now());
+export async function loader({ request }: ActionFunctionArgs) {
+    const { admin } = await authenticate.admin(request);
 
     try {
-        const response = await admin.rest.resources.Order.all({
-            session: session,
-            status: "any",
-        });
+        const response = await admin.graphql(ORDERS_QUERY, { variables: { first: 50 } });
+        const json = await response.json();
 
-        return { data: response }
+        return { data: json?.data?.orders?.edges?.map((edge: any) => edge.node) ?? [] };
 
     } catch (error) {
         console.log("ERROR", error);

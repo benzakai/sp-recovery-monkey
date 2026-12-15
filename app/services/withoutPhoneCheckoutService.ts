@@ -1,6 +1,6 @@
 import { Firestore, FieldValue } from "@google-cloud/firestore";
 import axios from "axios";
-import prisma from "~/db.server";
+import { getOfflineSession } from "./getOfflineSession";
 import fireStoreFetchService from "./fireStoreFetchService";
 import publishMessagePubSubService from "./publishMessagePubSubService";
 
@@ -234,7 +234,7 @@ export default async function withoutPhoneCheckoutService() {
 async function getSession(shop: string) {
     logger.debug(`Fetching session from database`, { shop });
     try {
-        const data = await prisma.session.findFirst({ where: { shop } });
+        const data = await getOfflineSession(shop);
         if (data) {
             logger.debug(`Session found`, { shop });
             return data;

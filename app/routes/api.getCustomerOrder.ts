@@ -1,4 +1,4 @@
-import prisma from "~/db.server";
+import { getOfflineSession } from "~/services/getOfflineSession";
 
 export const action = async ({ request }: { request: Request }) => {
   try {
@@ -12,7 +12,7 @@ export const action = async ({ request }: { request: Request }) => {
       return new Response("Missing 'customerId', 'checkout_token', or 'cart_token' parameter", { status: 400 });
     }
 
-    const shopData = await prisma.session.findFirst({ where: { shop } });
+    const shopData = await getOfflineSession(shop);
     if (!shopData || !shopData.accessToken || !shopData.shop) {
       return new Response("Shop not found or missing access token", { status: 404 });
     }

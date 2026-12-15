@@ -1,5 +1,5 @@
 import { Firestore } from "@google-cloud/firestore";
-import db from '../db.server'
+import { getOfflineSession } from './getOfflineSession'
 import publishMessagePubSubService from "./publishMessagePubSubService";
 import fireStoreDeleteService from "./fireStoreDeleteService";
 import fireStoreCreateService from "./fireStoreCreateService";
@@ -391,7 +391,7 @@ export const sendDataFromWebhooks = async () => {
       try {
         logger.debug(`Processing checkout document`, { storeId, checkoutId: checkout?.checkoutId });
 
-        const session = await db.session.findFirst({ where: { shop: checkout.storeId } });
+        const session = await getOfflineSession(checkout.storeId);
 
         if (session) {
           logger.debug(`Session found for store`, { storeId });
