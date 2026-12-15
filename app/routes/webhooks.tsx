@@ -242,6 +242,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           return;
         }
       }
+      // Shopify delivers webhooks at least once; a repeated bulk_operations/finish would
+      // publish the whole customer list to bulk_sending again, so handle each bulk operation once.
+      if (topic === "BULK_OPERATIONS_FINISH" && payload?.admin_graphql_api_id) {
+        const uniqueKey = `${topic}_${String(payload.admin_graphql_api_id).split("/").pop()}`;
+        const isNew = await shouldProcessWebhook(uniqueKey, topic);
+
+        if (!isNew) {
+          console.log(`[IDEMPOTENCY] Skipping duplicate webhook: ${uniqueKey}`);
+          return;
+        }
+      }
       await processWebhookTopic(topic, payload, shop, session, admin);
     } catch (error) {
       console.error(`[WEBHOOK ERROR] Failed to process ${topic} for shop ${shop}:`, {

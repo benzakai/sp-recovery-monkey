@@ -1520,3 +1520,18 @@ h5.Polaris-Text--root.Polaris-Text--headingLg,
         padding-inline: 0;
     }
 }
+/* Test WhatsApp message on mobile: phone field and Send Test button full width, stacked (Settings mobile frame) */
+@media (max-width: 639px) {
+    .phone-input-wrapper {
+        flex-direction: column;
+    }
+
+    .phone-input-wrapper div:first-child,
+    .phone-input-wrapper > div:last-child {
+        width: 100%;
+    }
+
+    .phone-input-wrapper > div:last-child .Polaris-Button {
+        flex: 1;
+    }
+}

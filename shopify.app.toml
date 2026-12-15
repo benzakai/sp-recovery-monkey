@@ -10,6 +10,10 @@ handle = "sp-recovery-monkey"
 api_version = "2024-10"
 
   [[webhooks.subscriptions]]
+  uri = "/webhooks"
+  topics = [ "orders/updated", "bulk_operations/finish" ]
+
+  [[webhooks.subscriptions]]
   uri = "/api/webhook/customers/data_request"
   compliance_topics = [ "customers/data_request" ]
 
@@ -21,24 +25,18 @@ api_version = "2024-10"
   uri = "/api/webhook/shop/redact"
   compliance_topics = [ "shop/redact" ]
 
-  # --- App Managed Additional Webhooks ---
-  [[webhooks.subscriptions]]
-  topics = [ "bulk_operations/finish" ]
-  uri = "/webhooks"
-
-  [[webhooks.subscriptions]]
-  topics = [ "orders/updated" ]
-  uri = "/webhooks"
-
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_checkouts,read_content,read_customers,read_themes,write_orders,write_products"
+optional_scopes = [ ]
+use_legacy_install_flow = false
 
 [auth]
 redirect_urls = [
   "https://app.cartkeeper.co/auth/callback",
   "https://app.cartkeeper.co/auth/shopify/callback",
-  "https://app.cartkeeper.co/api/auth/callback"
+  "https://app.cartkeeper.co/api/auth/callback",
+  "https://cart-keeper-ai-9c25d045.base44.app/functions/shopifyOAuthCallback"
 ]
 
 [app_proxy]
@@ -48,3 +46,9 @@ prefix = "apps"
 
 [pos]
 embedded = false
+
+# Required by Shopify for apps that run on the online store (theme app extension + app proxy).
+# app.cartkeeper.co = chat widget icon images; connect.cartkeeper.co = AI chat iframe.
+# App proxy calls (/apps/external-live/...) are same-origin and do not need listing.
+[network_access]
+allowed_sources = [ "https://app.cartkeeper.co", "https://connect.cartkeeper.co" ]

@@ -183,7 +183,7 @@
     "disconnectButtonText": "Déconnecter",
     "connectionStatusViewButton": "Afficher l’état de la connexion",
     "messageBoxTitle": "Écrivez/modifiez le message envoyé à vos clients",
-    "authSubTitle": "Consultez vos revenus, écrivez un message et connectez-vous pour envoyer des messages",
+    "authSubTitle": "Consultez vos revenus et les résultats de récupération de paniers",
     "subTitle": "Seulement 3 étapes simples pour commencer — puis laissez l’application faire la magie",
     "overview": "Aperçu",
     "connectionSteps": {
@@ -292,7 +292,7 @@
     "messageBoxTitle": "Messages de suivi",
     "messageBoxDescription": "Rédigez un message de suivi pour vérifier après le rappel initial de panier abandonné.",
     "messageHeadingText": "Bonjour [Customer’s Name]",
-    "messageContentText": "Il semble que vous ayez laissé des articles dans votre panier.Juste un petit rappel : nos stocks se vident rapidement, alors achetez-les pendant qu'ils sont encore disponibles ! 🎯. Si vous avez besoin d'aide, n'hésitez pas à nous contacter! [link to abandon cart recovery]",
+    "messageContentText": "C'est Danny. Je voulais simplement m'assurer que vous avez pu finaliser votre commande.\nSi ce n'est pas le cas, vous pouvez la terminer facilement ici :\n\n👉 [link to abandon cart recovery]\n\nSi vous avez des questions, n'hésitez pas à répondre ici. Moi-même ou quelqu'un de l'équipe vous répondra dès que possible.\n\nExcellente journée,\nDanny\nL'équipe [Store Name]",
     "durationLable10Min": "Après 10 minutes",
     "durationLable15Min": "Après 15 minutes",
     "durationLable20Min": "Après 20 minutes",
@@ -356,7 +356,17 @@
     "reviewRequestHeadingText": "Bonjour [name] 😊",
     "reviewRequestContentText": "Nous espérons que votre achat vous plaît ! 🛍️\nPourriez-vous prendre un instant pour nous laisser un avis ? Votre retour compte beaucoup pour nous. ⭐\n[review_link]\n\nMerci d'avoir fait vos achats chez [Store Name] ! 💛",
     "reviewRequestLinkHint": "Remplacez [review_link] par le lien vers la page d'avis de votre boutique.",
+    "qrCardDescription": "Cliquez pour obtenir le code et scannez-le dans votre application WhatsApp.",
+    "qrCardButton": "Cliquez ici pour le code QR",
     "messageSendTimeDescription": "Choisissez le moment idéal pour envoyer ce message à vos clients."
+  },
+  "automation": {
+    "title": "Automatisation de récupération WhatsApp",
+    "general": "Général",
+    "subtitle": "Modifiez et envoyez des messages WhatsApp automatisés",
+    "recommendation": "Nous recommandons d'utiliser une structure cohérente pour le message texte",
+    "followUpTitle": "Messages de relance",
+    "followUpDescription": "Rédigez un message de relance pour reprendre contact après le premier rappel de panier abandonné."
   },
   "aiSettings": {
     "title": "Assistant Personnel IA",

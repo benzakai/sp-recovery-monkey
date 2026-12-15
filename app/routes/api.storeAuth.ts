@@ -27,7 +27,6 @@ function jsonResponse(data: any, status = 200) {
 export const action = async ({ request }: ActionFunctionArgs) => {
     try {
         const authHeader = request.headers.get("authorization");
-        console.log("authHeader", authHeader);
 
         const token = authHeader?.replace("Bearer ", "").trim();
         if (!token || token !== API_SECRET) {

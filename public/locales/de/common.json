@@ -183,7 +183,7 @@
         "disconnectButtonText": "Trennen",
         "connectionStatusViewButton": "Verbindungsstatus anzeigen",
         "messageBoxTitle": "Schreiben/bearbeiten Sie die Nachricht, die an Ihre Kunden gesendet wird",
-        "authSubTitle": "Sehen Sie Ihren Umsatz ein, schreiben Sie eine Nachricht und verbinden Sie sich, um Nachrichten zu senden",
+        "authSubTitle": "Sehen Sie Ihren Umsatz und Ihre Ergebnisse bei der Warenkorb-Wiederherstellung ein",
         "subTitle": "Nur 3 einfache Schritte, um loszulegen – dann übernimmt die App die Magie",
         "overview": "Übersicht",
         "connectionSteps": {
@@ -292,7 +292,7 @@
         "messageBoxTitle": "Follow-up-Nachrichten",
         "messageBoxDescription": "Verfasse eine Follow-up-Nachricht, um nach der ersten Warenkorb-Erinnerung zu überprüfen.",
         "messageHeadingText": "Hallo [Customer’s Name]",
-        "messageContentText": "Es sieht so aus, als hättest du einige Artikel in deinem Warenkorb liegen lassen. Nur eine kurze Erinnerung: Unser Lager wird schnell leer, also kaufe sie, solange du kannst! 🎯. Wenn du Hilfe brauchst, zögere nicht, uns zu kontaktieren! [link to abandon cart recovery]",
+        "messageContentText": "Hier ist Danny. Ich wollte nur sichergehen, dass du deine Bestellung abschließen konntest.\nFalls nicht, kannst du sie hier ganz einfach abschließen:\n\n👉 [link to abandon cart recovery]\n\nWenn du Fragen hast, antworte einfach hier. Ich oder jemand aus dem Team meldet sich so schnell wie möglich bei dir.\n\nEinen schönen Tag noch,\nDanny\nTeam [Store Name]",
         "durationLable10Min": "Nach 10 Minuten",
         "durationLable15Min": "Nach 15 Minuten",
         "durationLable20Min": "Nach 20 Minuten",
@@ -356,7 +356,17 @@
         "reviewRequestHeadingText": "Hallo [name] 😊",
         "reviewRequestContentText": "Wir hoffen, du hast Freude an deinem Einkauf! 🛍️\nWürdest du dir kurz Zeit nehmen, uns eine Bewertung zu hinterlassen? Dein Feedback bedeutet uns sehr viel. ⭐\n[review_link]\n\nDanke für deinen Einkauf bei [Store Name]! 💛",
         "reviewRequestLinkHint": "Ersetze [review_link] durch den Link zur Bewertungsseite deines Shops.",
+        "qrCardDescription": "Klicke, um den Code zu erhalten, und scanne ihn in deiner WhatsApp-App.",
+        "qrCardButton": "Hier klicken für den QR-Code",
         "messageSendTimeDescription": "Lege den perfekten Zeitpunkt fest, um diese Nachricht an deine Kunden zu senden."
+    },
+    "automation": {
+        "title": "WhatsApp-Wiederherstellungsautomatisierung",
+        "general": "Allgemein",
+        "subtitle": "Automatisierte WhatsApp-Nachrichten bearbeiten und senden",
+        "recommendation": "Wir empfehlen, für die Textnachricht eine einheitliche Struktur zu verwenden",
+        "followUpTitle": "Folgenachrichten",
+        "followUpDescription": "Verfasse eine Folgenachricht, um nach der ersten Erinnerung an den abgebrochenen Warenkorb nachzuhaken."
     },
     "aiSettings": {
         "title": "KI-Persönlicher Assistent",

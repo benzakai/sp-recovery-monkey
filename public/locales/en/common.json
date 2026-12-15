@@ -183,7 +183,7 @@
     "disconnectButtonText": "Disconnect",
     "connectionStatusViewButton": "Show connection status",
     "messageBoxTitle": "Write/edit the message that is sent to your customers",
-    "authSubTitle": "View your revenue, write a message, and connect to send messages",
+    "authSubTitle": "View your revenue and cart recovery results",
     "subTitle": "Just 3 easy steps to get started - then let the app do the magic",
     "overview": "Overview",
     "connectionSteps": {
@@ -292,7 +292,7 @@
     "messageBoxTitle": "Follow-Up Messages",
     "messageBoxDescription": "Craft a follow-up message to check in after the initial cart abandonment reminder.",
     "messageHeadingText": "Hi [Customer’s Name]",
-    "messageContentText": "it looks like you left some items in your cart! Just a heads-up, our stock is moving fast, so grab them while you can 🎯. If you need any assistance, feel free to reach out! [link to abandon cart recovery]",
+    "messageContentText": "This is Danny. I just wanted to make sure you managed to complete your order.\nIf not, you can easily finish it here:\n\n👉 [link to abandon cart recovery]\n\nIf you have any questions, feel free to reply here. Either I or someone from the team will get back to you as soon as possible.\n\nWishing you a lovely day,\nDanny\nTeam [Store Name]",
     "durationLable10Min": "After 10 min",
     "durationLable15Min": "After 15 min",
     "durationLable20Min": "After 20 min",
@@ -356,7 +356,17 @@
     "reviewRequestHeadingText": "Hi [name] 😊",
     "reviewRequestContentText": "We hope you're enjoying your purchase! 🛍️\nWould you take a moment to leave us a review? Your feedback means a lot to us. ⭐\n[review_link]\n\nThanks for shopping with [Store Name]! 💛",
     "reviewRequestLinkHint": "Replace [review_link] with the link to your store's review page.",
+    "qrCardDescription": "Click to get the code and scan it in your WhatsApp app.",
+    "qrCardButton": "Click here for QR code",
     "messageSendTimeDescription": "Set the perfect time to send this message to your customers."
+  },
+  "automation": {
+    "title": "WhatsApp Recovery Automation",
+    "general": "General",
+    "subtitle": "Edit and Send Automated WhatsApp Messages",
+    "recommendation": "We recommend using a consistent structure for the text message",
+    "followUpTitle": "Follow-up messages",
+    "followUpDescription": "Craft a follow-up message to check in after the initial cart abandonment reminder."
   },
   "aiSettings": {
     "title": "AI Personal Assistant",

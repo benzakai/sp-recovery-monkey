@@ -1,10 +1,8 @@
-import { Badge, Banner, BlockStack, Button, Card, InlineStack, Select, Spinner, Text, Thumbnail } from '@shopify/polaris'
+import { Badge, Banner, BlockStack, Button, Card, InlineStack, Select, Text, Thumbnail } from '@shopify/polaris'
 import React from 'react'
 import SkeletonLoading from './SkeletonLoading'
 import SettingsSecondBlock from './SettingsSecondBlock'
 import MultiselectTagCombobox from '../MultiselectTagCombobox'
-import MessageSettingCard from './MessageSettingCard'
-import { REVIEW_REQUEST_DURATIONS } from '~/utils/messageTemplates'
 
 export default function SettingsSection({
     t,
@@ -29,27 +27,6 @@ export default function SettingsSection({
         { label: t("settings.durationLable30Min"), value: 'After 30 min' },
         { label: t("settings.durationLable60Min"), value: 'After 60 min' },
     ];
-    const isNotProPlan = !isProPlanOrHigher(selectedPlanName) && !isProPlanOrHigher(permissions?.manualPlan)
-    const messageCardProps = {
-        t,
-        isSettingsLoading,
-        isMessageLoading,
-        settings,
-        setSettings,
-        loading,
-        handleActivateButton,
-        isDisabled: isNotProPlan,
-        durationOptions: options,
-        durationDescription: t("settings.messageSendTimeDescription"),
-    }
-    const followUpMessageDuration = [
-        { label: t("settings.messageDurationLable24Hours"), value: 'After 24 hours' },
-        { label: t("settings.messageDurationLable48Hours"), value: 'After 48 hours' }
-    ];
-    const reviewRequestDurationOptions = REVIEW_REQUEST_DURATIONS.map((value, index) => ({
-        label: t(`settings.messageDurationLable${[7, 14, 30][index]}Days`),
-        value,
-    }));
     return (
         <div className='setting-block'>
             <div className='settings_secion-1 setting_right_cart'>
@@ -61,7 +38,7 @@ export default function SettingsSection({
                         ) : (
                             <SettingsSecondBlock
                                 children={
-                                    <div className="w-1/3 field">
+                                    <div className="w-full md:w-1/3 field">
                                         <Select
                                             options={options}
                                             label=""
@@ -82,8 +59,7 @@ export default function SettingsSection({
                                 isActivated={settings.isDurationToSendMessageActivated}
                             />
                         )}
-                    </Card>
-                    <Card roundedAbove="sm">
+                        <div className='border-t border-[#e1e3e5] my-3'></div>
                         {isSettingsLoading ? (
                             <SkeletonLoading
 
@@ -92,7 +68,7 @@ export default function SettingsSection({
                         ) : (
                             <SettingsSecondBlock
                                 children={
-                                    <div className="w-3/4">
+                                    <div className="w-full md:w-3/4">
                                         <MultiselectTagCombobox
                                             placeholder={t("settings.multiLanguageFieldPlaceholder")}
                                             data={languages}
@@ -119,127 +95,6 @@ export default function SettingsSection({
                             />
                         )}
                     </Card>
-                    <Card roundedAbove="sm">
-                        {isSettingsLoading ? (
-                            <SkeletonLoading
-                                secondClass='w-10/12 mt-8 mb-4'
-                                secondLines={14}
-                            />
-                        ) : (
-                            <SettingsSecondBlock
-                                children={
-                                    <div className="w-10/12">
-                                        <Card>
-                                            {isMessageLoading ? <div className='flex justify-center items-center h-72'>
-                                                <Spinner accessibilityLabel="Small spinner example" size="large" />
-                                            </div> : <div className="flex-col" >
-                                                <textarea
-                                                    className="w-full h-7 border-none outline-none text-base"
-                                                    value={settings?.followUpMessage?.header}
-                                                    onChange={(e) => {
-                                                        setSettings((prev: any) => ({
-                                                            ...prev,
-                                                            followUpMessage: {
-                                                                ...prev.followUpMessage,
-                                                                header: e.target.value
-                                                            }
-                                                        }))
-                                                    }
-                                                    }
-                                                    placeholder={t("settings.messageBoxHeadingPlaceholder")}
-                                                    disabled={!isProPlanOrHigher(selectedPlanName) && !isProPlanOrHigher(permissions?.manualPlan)}
-                                                />
-                                                <textarea
-                                                    className="w-full h-40 text-base border-none outline-none"
-                                                    value={settings?.followUpMessage?.content}
-                                                    onChange={(e) => {
-                                                        setSettings((prev: any) => ({
-                                                            ...prev,
-                                                            followUpMessage: {
-                                                                ...prev.followUpMessage,
-                                                                content: e.target.value
-                                                            }
-                                                        }))
-                                                    }}
-                                                    placeholder={t("settings.messageBoxContentPlaceholder")}
-                                                    disabled={!isProPlanOrHigher(selectedPlanName) && !isProPlanOrHigher(permissions?.manualPlan)}
-                                                />
-                                                {/* <div className='flex justify-end pr-3 pt-4'>
-                                                    <Button
-                                                        onClick={async () => {
-                                                            setLoading((p: any) => ({ ...p, saveMessageButton: true }))
-                                                            await handleSaveSettings(settings)
-                                                            setLoading((p: any) => ({ ...p, saveMessageButton: false }))
-                                                        }}
-                                                        variant="primary"
-                                                        disabled={messageToCompare?.header === settings?.followUpMessage?.header && messageToCompare?.content === settings?.followUpMessage?.content}
-                                                        loading={loading.saveMessageButton}
-                                                    >{t("settings.messageBoxSaveButton")}</Button>
-                                                </div> */}
-                                            </div>}
-                                        </Card>
-                                    </div>
-                                }
-                                title={t("settings.messageBoxTitle")}
-                                description={t("settings.messageBoxDescription")}
-                                availableOn={"Pro"}
-                                activateButtonTitle={settings.isDurationToSendFollowUpMessageActivated ? t("settings.deactivate") : t("settings.activate")}
-                                isActivateButtonLoading={loading.activeButton === "followUpMessageActivateButton"}
-                                isActivateButtonDisabled={(!isProPlanOrHigher(selectedPlanName) && !isProPlanOrHigher(permissions?.manualPlan)) || loading.activeButton}
-                                handleActivateButton={handleActivateButton}
-                                buttonType={"followUpMessageActivateButton"}
-                                isActivated={settings.isDurationToSendFollowUpMessageActivated}
-                            />
-                        )}
-                        {isSettingsLoading ? (
-                            <SkeletonLoading />
-                        ) : (
-                            <SettingsSecondBlock
-                                children={
-                                    <div className="w-1/3">
-                                        <Select
-                                            options={followUpMessageDuration}
-                                            label=""
-                                            disabled={!isProPlanOrHigher(selectedPlanName) && !isProPlanOrHigher(permissions?.manualPlan)}
-                                            onChange={(v) => {
-                                                setSettings({ ...settings, durationToSendFollowUpMessage: v })
-                                            }}
-                                            value={settings.durationToSendFollowUpMessage}
-                                        />
-                                    </div>
-                                }
-                                title={""}
-                                description={t("settings.messageBoxDurationDescription")}
-                            />
-                        )}
-                    </Card>
-                    <MessageSettingCard
-                        {...messageCardProps}
-                        title={t("settings.orderConfirmationTitle")}
-                        description={t("settings.orderConfirmationDescription")}
-                        messageKey="orderConfirmationMessage"
-                        activatedKey="isOrderConfirmationActivated"
-                        buttonType="orderConfirmationActivateButton"
-                    />
-                    <MessageSettingCard
-                        {...messageCardProps}
-                        title={t("settings.fulfillmentMessageTitle")}
-                        description={t("settings.fulfillmentMessageDescription")}
-                        messageKey="fulfillmentMessage"
-                        activatedKey="isFulfillmentMessageActivated"
-                        buttonType="fulfillmentMessageActivateButton"
-                    />
-                    <MessageSettingCard
-                        {...messageCardProps}
-                        title={t("settings.reviewRequestTitle")}
-                        description={t("settings.reviewRequestDescription")}
-                        messageKey="reviewRequestMessage"
-                        durationKey="durationToSendReviewRequest"
-                        durationOptions={reviewRequestDurationOptions}
-                        activatedKey="isReviewRequestActivated"
-                        buttonType="reviewRequestActivateButton"
-                        hint={t("settings.reviewRequestLinkHint")}
-                    />
                     {/* <Card roundedAbove="sm">
                         <div className='p-4'>
                             <InlineStack wrap={false} gap="400">

@@ -65,21 +65,21 @@ export default function OnboardingSteps({ shop, t, setChatEmbedEnabled }: any) {
                     title: t("homePostPayment.onboardingSteps.step1.connectWhatsapp.title"),
                     description: t("homePostPayment.onboardingSteps.step1.connectWhatsapp.description"),
                     actionLabel: t("homePostPayment.onboardingSteps.step1.connectWhatsapp.actionLabel"),
-                    actionLink: "/app/WelcomeConnect#connectSection"
+                    actionLink: "/app/Settings"
                 },
                 {
                     key: "editMessage",
                     title: t("homePostPayment.onboardingSteps.step1.editMessage.title"),
                     description: t("homePostPayment.onboardingSteps.step1.editMessage.description"),
                     actionLabel: t("homePostPayment.onboardingSteps.step1.editMessage.actionLabel"),
-                    actionLink: "/app/WelcomeConnect"
+                    actionLink: "/app/WhatsappAutomation"
                 },
                 {
                     key: "sendTestMessage",
                     title: t("homePostPayment.onboardingSteps.step1.sendTestMessage.title"),
                     description: t("homePostPayment.onboardingSteps.step1.sendTestMessage.description"),
                     actionLabel: t("homePostPayment.onboardingSteps.step1.sendTestMessage.actionLabel"),
-                    actionLink: "/app/WelcomeConnect"
+                    actionLink: "/app/Settings"
                 }
             ]
         },

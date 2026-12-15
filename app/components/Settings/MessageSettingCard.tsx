@@ -2,6 +2,26 @@ import { Card, Icon, Select, Spinner, Text } from '@shopify/polaris'
 import { InfoIcon } from '@shopify/polaris-icons'
 import SkeletonLoading from './SkeletonLoading'
 import SettingsSecondBlock from './SettingsSecondBlock'
+import { useLayoutEffect, useRef } from 'react'
+
+// Grows with its text so the whole message is visible without a scrollbar (as in the Figma).
+// The height is set inline so the page's mobile `.Polaris-Box .h-48` overrides cannot shrink it.
+function AutoGrowTextarea({ value, minHeight, className, ...props }: any) {
+    const ref = useRef<HTMLTextAreaElement>(null)
+    useLayoutEffect(() => {
+        const el = ref.current
+        if (!el) return
+        const fit = () => {
+            el.style.height = 'auto'
+            el.style.height = `${Math.max(el.scrollHeight, minHeight)}px`
+        }
+        fit()
+        // the width changes on resize / rotation, which changes how many lines the text needs
+        window.addEventListener('resize', fit)
+        return () => window.removeEventListener('resize', fit)
+    }, [value, minHeight])
+    return <textarea ref={ref} rows={1} value={value ?? ''} className={`${className} overflow-hidden`} {...props} />
+}
 
 // One editable WhatsApp message (heading + body), its send timing and its Activate button.
 // The message is stored as { header, content } like followUpMessage so the external sender reads it the same way.
@@ -23,6 +43,9 @@ export default function MessageSettingCard({
     durationOptions,
     durationDescription,
     hint,
+    bare = false,
+    bareClassName = 'pb-6',
+    availableOn = "pro",
 }: any) {
     const updateMessage = (field: "header" | "content", value: string) => {
         setSettings((prev: any) => ({
@@ -34,8 +57,10 @@ export default function MessageSettingCard({
         }))
     }
 
+    // bare renders the sections without their own Card so several messages can share one Card
+    const Wrapper: any = bare ? 'div' : Card
     return (
-        <Card roundedAbove="sm">
+        <Wrapper {...(bare ? { className: bareClassName } : { roundedAbove: "sm" })}>
             {isSettingsLoading ? (
                 <SkeletonLoading
                     secondClass='w-10/12 mt-8 mb-4'
@@ -44,20 +69,22 @@ export default function MessageSettingCard({
             ) : (
                 <SettingsSecondBlock
                     children={
-                        <div className="w-10/12">
+                        <div className="w-full md:w-10/12">
                             <Card>
                                 {isMessageLoading ? <div className='flex justify-center items-center h-72'>
                                     <Spinner accessibilityLabel="Loading message" size="large" />
                                 </div> : <div className="flex-col" >
-                                    <textarea
-                                        className="w-full h-7 border-none outline-none text-base"
+                                    <AutoGrowTextarea
+                                        minHeight={28}
+                                        className="w-full border-none outline-none text-base resize-none bg-transparent"
                                         value={settings?.[messageKey]?.header}
                                         onChange={(e) => updateMessage("header", e.target.value)}
                                         placeholder={t("settings.messageBoxHeadingPlaceholder")}
                                         disabled={isDisabled}
                                     />
-                                    <textarea
-                                        className="w-full h-40 text-base border-none outline-none"
+                                    <AutoGrowTextarea
+                                        minHeight={120}
+                                        className="w-full text-base border-none outline-none resize-none bg-transparent"
                                         value={settings?.[messageKey]?.content}
                                         onChange={(e) => updateMessage("content", e.target.value)}
                                         placeholder={t("settings.messageBoxContentPlaceholder")}
@@ -73,9 +100,11 @@ export default function MessageSettingCard({
                             )}
                         </div>
                     }
+                    // with a send time below, drop the bottom padding so the time reads as part of this message
+                    className={durationKey ? 'px-4 pt-4' : 'p-4'}
                     title={title}
                     description={description}
-                    availableOn={"Pro"}
+                    availableOn={availableOn}
                     activateButtonTitle={settings[activatedKey] ? t("settings.deactivate") : t("settings.activate")}
                     isActivateButtonLoading={loading.activeButton === buttonType}
                     isActivateButtonDisabled={isDisabled || loading.activeButton}
@@ -90,7 +119,7 @@ export default function MessageSettingCard({
             ) : (
                 <SettingsSecondBlock
                     children={
-                        <div className="w-1/3">
+                        <div className="w-full md:w-1/3">
                             <Select
                                 options={durationOptions}
                                 label=""
@@ -102,10 +131,11 @@ export default function MessageSettingCard({
                             />
                         </div>
                     }
+                    className='px-4 pb-4 pt-3'
                     title={""}
                     description={durationDescription}
                 />
             ))}
-        </Card>
+        </Wrapper>
     )
 }

@@ -1,5 +1,5 @@
 import { Badge, Box, Button, Card, Link, Page, Select, SkeletonBodyText, Spinner, Text } from '@shopify/polaris'
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import '../StartPage.css';
 import SmartBulkTable from '~/components/SmartBulkTable'
 import ConfirmationModal from '~/components/ConfirmationModal';
@@ -27,6 +27,9 @@ export default function SmartBulk() {
     const { t } = useTranslation()
     const { shop }: any = useLoaderData()
     const [selectedTableData, setSelectedTableData] = useState([]);
+    // Guards against a double click on the confirm button starting the same bulk send twice.
+    const sendingRef = useRef(false);
+    const [isSending, setIsSending] = useState(false);
     const [customMessage, setCustomMessage] = useState<any>()
     const [compareMessage, setCompareMessage] = useState<any>()
     const [isSaveButtonLoading, setSaveButtonLoading] = useState<any>(null)
@@ -181,11 +184,20 @@ export default function SmartBulk() {
     const handleSendMessageConfirmed = async () => {
         // console.log("selectedTableData", selectedTableData);
         hideModal();
-        const response = await fetch("/api/sendBulkMessage", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(selectedTableData),
-        });
+        if (sendingRef.current) return;
+        sendingRef.current = true;
+        setIsSending(true);
+        let response: Response;
+        try {
+            response = await fetch("/api/sendBulkMessage", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(selectedTableData),
+            });
+        } finally {
+            sendingRef.current = false;
+            setIsSending(false);
+        }
 
         if (!response.ok) return;
         // const data = await response.json();
@@ -364,6 +376,7 @@ export default function SmartBulk() {
                                             <Button
                                                 variant="primary"
                                                 disabled={(selectedTableData.length && (isProPlanOrHigher(selectedPlanName) || isProPlanOrHigher(permissions?.manualPlan))) ? false : true}
+                                                loading={isSending}
                                                 onClick={handleSendMessageInitial}
                                             >
                                                 {t("smartBulk.sendMessageButton")}

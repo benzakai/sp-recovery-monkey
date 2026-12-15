@@ -3,6 +3,12 @@ import { getOrCreateInstance } from "~/services/instance/instanceService";
 import publishMessagePubSubService from "~/services/publishMessagePubSubService";
 import readline from "node:readline";
 import { Readable } from "node:stream";
+import {
+  claimSendIfReady,
+  findSendForOperation,
+  markOperationFinished,
+  markSendProcessed,
+} from "~/services/bulkSendTracking";
 
 const CHUNK_SIZE = 1000;
 
@@ -158,6 +164,95 @@ async function fetchBulkOperation(session: any, bulkOperationId: string) {
   return json.data?.bulkOperation;
 }
 
+const DEFAULT_SMART_BULK_MESSAGE = {
+  header: "👋 Hi [Customer's Name],",
+  content:
+    "✨ Exciting news from our store ✨\n🎉 Limited-time sale!",
+};
+
+// The Smart Bulk message as saved by the merchant, or the default text if none is saved.
+export async function getSmartBulkMessage(shop: string) {
+  const smartBulkMessage = await fireStoreFetchService("SmartBulkMessage", shop);
+  if (!smartBulkMessage?.content) {
+    return { shop, ...DEFAULT_SMART_BULK_MESSAGE };
+  }
+  return smartBulkMessage;
+}
+
+// Compare phone numbers by digits only, so "+1 980-402-6728" and "+19804026728" count as the same number.
+const normalizePhone = (phone: string) => String(phone).replace(/\D/g, "");
+
+/**
+ * Publishes the customers of a tracked send once all its exports have finished.
+ * Reads every export with one shared list of phone numbers, so each number is published once
+ * per send, even if it is in several of the selected segments.
+ */
+export async function processBulkSendIfReady(sendId: string) {
+  const send = await claimSendIfReady(sendId);
+  if (!send) return; // exports still running, or another webhook is already processing this send
+
+  const instance = await getOrCreateInstance(send.shop);
+  const seenPhones = new Set<string>();
+  const summary = { exports: 0, exportsSkipped: 0, published: 0, duplicatesSkipped: 0, withoutPhone: 0 };
+  let batch: any[] = [];
+
+  const publishBatch = async () => {
+    if (!batch.length) return;
+    await publishInChunks({ customers: batch, instance, smartBulkMessage: send.messageContent });
+    summary.published += batch.length;
+    batch = [];
+  };
+
+  for (const [operationKey, operation] of Object.entries(send.operations || {})) {
+    if (!operation.url) {
+      // Failed or canceled export, or a segment without customers (Shopify returns no file then)
+      summary.exportsSkipped++;
+      console.warn(`[BULK_SEND] ${send.shop} send ${sendId}: export ${operationKey} has no file (status ${operation.status})`);
+      continue;
+    }
+
+    try {
+      const response = await fetch(operation.url);
+      if (!response.ok || !response.body) {
+        throw new Error(`Failed to download bulk JSONL file (HTTP ${response.status})`);
+      }
+
+      for await (const json of streamJsonLines(response)) {
+        const customer = extractCustomer(json);
+        if (!customer) {
+          summary.withoutPhone++;
+          continue;
+        }
+
+        const phoneKey = normalizePhone(customer.phoneNumber);
+        if (!phoneKey) {
+          summary.withoutPhone++;
+          continue;
+        }
+        if (seenPhones.has(phoneKey)) {
+          summary.duplicatesSkipped++;
+          continue;
+        }
+        seenPhones.add(phoneKey);
+
+        batch.push(customer);
+        if (batch.length >= CHUNK_SIZE) await publishBatch();
+      }
+      summary.exports++;
+    } catch (error) {
+      // One broken export must not stop the other segments of the send
+      summary.exportsSkipped++;
+      console.error(`[BULK_SEND] ${send.shop} send ${sendId}: could not read export ${operationKey}`, error);
+    }
+  }
+
+  await publishBatch();
+  console.log(`[BULK_SEND] ${send.shop} send ${sendId} finished`, summary);
+  await markSendProcessed(sendId, summary).catch((error) =>
+    console.error(`[BULK_SEND] could not save the summary for send ${sendId}`, error)
+  );
+}
+
 export async function handleBulkOperationFinish({
   payload,
   session,
@@ -167,11 +262,28 @@ export async function handleBulkOperationFinish({
   session: any;
   shop: string;
 }) {
+  const operationGid = payload.admin_graphql_api_id;
+  const sendId = await findSendForOperation(operationGid);
 
-  const bulkOperation = await fetchBulkOperation(
-    session,
-    payload.admin_graphql_api_id
-  );
+  if (sendId) {
+    // Tracked send: record this export's result, then publish once every segment is done
+    let bulkOperation: any = null;
+    try {
+      bulkOperation = await fetchBulkOperation(session, operationGid);
+    } catch (error) {
+      console.error(`[BULK_SEND] ${shop}: could not load export ${operationGid}`, error);
+    }
+
+    await markOperationFinished(sendId, operationGid, {
+      status: String(bulkOperation?.status || payload?.status || "FAILED").toUpperCase(),
+      url: bulkOperation?.url || null,
+    });
+    await processBulkSendIfReady(sendId);
+    return;
+  }
+
+  // Export started before send tracking existed: publish it on its own, as before
+  const bulkOperation = await fetchBulkOperation(session, operationGid);
 
   if (!bulkOperation?.url) {
     console.warn("Bulk operation has no URL");
@@ -179,19 +291,7 @@ export async function handleBulkOperationFinish({
   }
 
   const instance = await getOrCreateInstance(shop);
-
-  let smartBulkMessage = await fireStoreFetchService(
-    "SmartBulkMessage",
-    shop
-  );
-  if (!smartBulkMessage?.content) {
-    smartBulkMessage = {
-      shop,
-      header: "👋 Hi [Customer's Name],",
-      content:
-        "✨ Exciting news from our store ✨\n🎉 Limited-time sale!",
-    };
-  }
+  const smartBulkMessage = await getSmartBulkMessage(shop);
 
   await processBulkJsonl({
     url: bulkOperation.url,
@@ -201,4 +301,3 @@ export async function handleBulkOperationFinish({
 
   // console.log("Bulk processing completed successfully");
 }
-

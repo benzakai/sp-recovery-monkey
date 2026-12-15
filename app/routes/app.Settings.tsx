@@ -13,6 +13,7 @@ import db from '../db.server';
 import { useTranslation } from 'react-i18next';
 import PlanSection from '~/components/Settings/PlanSection';
 import SettingsSection from '~/components/Settings/SettingsSection';
+import ConnectAndTestCards from '~/components/Settings/ConnectAndTestCards';
 import SaveBarComponent from '~/components/SaveBarComponent';
 import TopSaleBanner from '~/components/global/TopSaleBanner';
 
@@ -96,7 +97,7 @@ export const loader = async ({ request }: any) => {
             shop: session.shop
         }
     })
-    return { userSelectedLanguage: languageData?.language || "en" };
+    return { userSelectedLanguage: languageData?.language || "en", shop: session.shop };
 }
 
 const languages = ['English', 'Español', 'العربية', 'Português', 'Deutsch', 'Français', 'Italiano']
@@ -108,6 +109,8 @@ const proMessageSettings = [
     { messageKey: "fulfillmentMessage", activatedKey: "isFulfillmentMessageActivated", buttonType: "fulfillmentMessageActivateButton", textKey: "fulfillmentMessage" },
     { messageKey: "reviewRequestMessage", durationKey: "durationToSendReviewRequest", activatedKey: "isReviewRequestActivated", buttonType: "reviewRequestActivateButton", textKey: "reviewRequest" },
 ];
+
+const automationOnlyKeys = ["durationToSendOrderConfirmation", "durationToSendFulfillment"];
 
 function areSettingsEqual(a: any, b: any) {
     if (a.durationToSendMessage !== b.durationToSendMessage) return false;
@@ -237,7 +240,7 @@ const Settings = () => {
                         notificationStatus: new Boolean(true).toString(),
                         followUpMessage: {
                             header: "Hi [Customer’s Name]",
-                            content: "It looks like you left some items in your cart! Just a heads-up, our stock is moving fast, so grab them while you can 🎯. If you need any assistance, feel free to reach out! [link to abandon cart recovery]"
+                            content: "This is Danny. I just wanted to make sure you managed to complete your order.\nIf not, you can easily finish it here:\n\n👉 [link to abandon cart recovery]\n\nIf you have any questions, feel free to reply here. Either I or someone from the team will get back to you as soon as possible.\n\nWishing you a lovely day,\nDanny\nTeam [Store Name]"
                         },
                         preferredLanguages: ['English'],
                         durationToSendFollowUpMessage: 'After 24 hours',
@@ -291,9 +294,10 @@ const Settings = () => {
             };
 
             setSettings((prev: any) => normalizeSettingsMessageTemplates(mergedSettings(prev)));
-            // Keep the saved version for comparison so legacy tokens and timings can be saved
-            // through the normal Save bar without resetting any custom wording.
-            setCompareSettings((prev: any) => mergedSettings(prev));
+            // The message texts are edited on the WhatsApp Recovery Automation page now, so compare
+            // normalized against normalized: legacy tokens alone must not open the Save bar here.
+            // (saveSettings and sendPubSubData normalize again on every save.)
+            setCompareSettings((prev: any) => normalizeSettingsMessageTemplates(mergedSettings(prev)));
 
             const mustDisable =
                 !isProPlanOrHigher(selectedPlanName) && !isProPlanOrHigher(permissions?.manualPlan)
@@ -373,7 +377,11 @@ const Settings = () => {
                     [messageKey, proMessageValues[messageKey] || settings[messageKey]],
                     ...(durationKey ? [[durationKey, proMessageValues[durationKey] || settings[durationKey]]] : []),
                     [activatedKey, Boolean(proMessageValues[activatedKey])],
-                ]))
+                ])),
+                // set on the WhatsApp Recovery Automation page; passed through so this save and its pub/sub message keep them
+                ...Object.fromEntries(automationOnlyKeys
+                    .filter((key) => proMessageValues[key] !== undefined)
+                    .map((key) => [key, proMessageValues[key]]))
                 // judgeme
             });
             console.log('settingsData.................>', settingsData)
@@ -485,16 +493,8 @@ const Settings = () => {
                             value={settings.selectedLanguage}
                         />
                     </div>
-                    <div className='setting_cart_wrap'>
-                        <div className='start_main_container_sub_heading setting-cart-left'>
-                            <p className="text-[13px] font-semibold mb-[6px]">
-                                {t('settings.general')}
-                            </p>
-                            <p className="text-[13px]">
-                                {t('settings.subtitle')}
-                            </p>
-                        </div>
-                        <div className='flex flex-col md:flex-row items-start justify-between md:gap-6 setting-cart-next'>
+                    <div>
+                        <div className='w-full'>
                             <SettingsSection
                                 t={t}
                                 isSettingsLoading={isSettingsLoading}
@@ -512,6 +512,9 @@ const Settings = () => {
                             />
 
                         </div>
+                    </div>
+                    <div className='mt-4'>
+                        <ConnectAndTestCards shop={loaderData.shop} t={t} />
                     </div>
                     <div className='mb-8 sm:mb-10 md:mb-16'></div>
                     <PlanSection

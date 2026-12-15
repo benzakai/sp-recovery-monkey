@@ -183,7 +183,7 @@
     "disconnectButtonText": "Desconectar",
     "connectionStatusViewButton": "Ver status da conexão",
     "messageBoxTitle": "Escreva/edite a mensagem que é enviada aos seus clientes",
-    "authSubTitle": "Veja sua receita, escreva uma mensagem e conecte-se para enviar mensagens",
+    "authSubTitle": "Veja sua receita e os resultados de recuperação de carrinhos",
     "subTitle": "Apenas 3 passos simples para começar — depois deixe o app fazer a mágica",
     "overview": "Visão geral",
     "connectionSteps": {
@@ -292,7 +292,7 @@
     "messageBoxTitle": "Mensagens de acompanhamento",
     "messageBoxDescription": "Escreva uma mensagem de acompanhamento para verificar após o lembrete inicial de abandono de carrinho.",
     "messageHeadingText": "Olá [Customer’s Name],",
-    "messageContentText": "Parece que você deixou alguns itens no seu carrinho. Apenas um aviso rápido: nosso estoque está acabando rápido, então compre-os enquanto puder! 🎯. Se precisar de ajuda, não hesite em nos contatar![link to abandon cart recovery]",
+    "messageContentText": "Aqui é o Danny. Só queria ter certeza de que você conseguiu concluir seu pedido.\nSe não, você pode finalizá-lo facilmente aqui:\n\n👉 [link to abandon cart recovery]\n\nSe tiver alguma dúvida, é só responder aqui. Eu ou alguém da equipe responderá o mais rápido possível.\n\nTenha um ótimo dia,\nDanny\nEquipe [Store Name]",
     "durationLable10Min": "Após 10 min",
     "durationLable15Min": "Após 15 min",
     "durationLable20Min": "Após 20 min",
@@ -356,7 +356,17 @@
     "reviewRequestHeadingText": "Olá [name] 😊",
     "reviewRequestContentText": "Esperamos que esteja a gostar da sua compra! 🛍️\nPoderia reservar um momento para nos deixar uma avaliação? A sua opinião é muito importante para nós. ⭐\n[review_link]\n\nObrigado por comprar na [Store Name]! 💛",
     "reviewRequestLinkHint": "Substitua [review_link] pelo link da página de avaliações da sua loja.",
+    "qrCardDescription": "Clique para obter o código e escaneie-o no seu aplicativo WhatsApp.",
+    "qrCardButton": "Clique aqui para obter o código QR",
     "messageSendTimeDescription": "Defina o momento perfeito para enviar esta mensagem aos seus clientes."
+  },
+  "automation": {
+    "title": "Automação de recuperação pelo WhatsApp",
+    "general": "Geral",
+    "subtitle": "Edite e envie mensagens automáticas do WhatsApp",
+    "recommendation": "Recomendamos usar uma estrutura consistente para a mensagem de texto",
+    "followUpTitle": "Mensagens de acompanhamento",
+    "followUpDescription": "Escreva uma mensagem de acompanhamento para retomar o contato após o primeiro lembrete de carrinho abandonado."
   },
   "aiSettings": {
     "title": "Assistente Pessoal de IA",

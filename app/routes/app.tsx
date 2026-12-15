@@ -96,6 +96,7 @@ export default function App() {
       <NavMenu>
         <Link to="/app" rel="home">{t("home.title")}</Link>
         <Link to="/app/WelcomeConnect">{t("dashboard.title")}</Link>
+        <Link to="/app/WhatsappAutomation">{t("automation.title")}</Link>
         <Link to="/app/AbandonedList">{t("abandonedList.title")}</Link>
         <Link to="/app/SmartBulk">{t("smartBulk.title")}</Link>
         <Link to="/app/Settings">{t("settings.title")}</Link>
