@@ -93,8 +93,13 @@ export default async function storeStatsDataCount() {
         console.log("..................storeStatsDataCount function started processing data.....................");
         const sessions = await db.session.findMany(); // finding all the store session to check storeStats
         for (const sessionRow of sessions) {
-            // renews the access token if it has expired (falls back to the stored row if it can't)
-            const session = (await getOfflineSession(sessionRow.shop)) ?? sessionRow;
+            // renews the access token if it has expired; skip stores without a usable expiring token
+            // (falling back to the stored row would send a non-expiring token, which Shopify rejects)
+            const session = await getOfflineSession(sessionRow.shop);
+            if (!session) {
+                console.log(`Skipping "${sessionRow.shop}" on storeStatsDataCount cron: no valid expiring offline token`);
+                continue;
+            }
             const ordersCountData = await getOrdersCount(session);
             // console.log("ordersCountDat===>", ordersCountData);
             if (!ordersCountData?.success) {

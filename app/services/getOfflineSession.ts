@@ -10,13 +10,20 @@ import { unauthenticated } from "~/shopify.server";
  * session and renews the token with the stored refresh token when it is expired or expires
  * within 5 minutes, then saves the new token.
  *
- * Returns null if the store has no offline session or the token could not be renewed.
+ * Returns null if the store has no offline session, the token could not be renewed, or the
+ * session still holds an old non-expiring token (no refresh token). Admin API token expiry is
+ * turned on for the app, so Shopify rejects those tokens with 403, and every attempt keeps the
+ * Dev Dashboard "Deprecated access tokens" alert active. Such stores need re-migration or a reinstall.
  */
 export async function getOfflineSession(shop: string) {
     try {
         const { session } = await unauthenticated.admin(shop);
         if (!session?.accessToken) {
             console.error(`[getOfflineSession] Offline session for ${shop} has no access token`);
+            return null;
+        }
+        if (!session.refreshToken) {
+            console.warn(`[getOfflineSession] Skipping ${shop}: offline session has a non-expiring token (no refresh token)`);
             return null;
         }
         return session as typeof session & { accessToken: string };

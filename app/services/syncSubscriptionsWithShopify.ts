@@ -50,8 +50,14 @@ const getActiveSubscription = async (session: any) => {
 const syncStoreSubscription = async (sessionRow: any, dryRun: boolean, dryRunDetails: any[]) => {
     const shop = sessionRow.shop;
     try {
-        // renews the access token if it has expired (falls back to the stored row if it can't)
-        const session = (await getOfflineSession(shop)) ?? sessionRow;
+        // renews the access token if it has expired; skip stores without a usable expiring token
+        // (falling back to the stored row would send a non-expiring token, which Shopify rejects)
+        const session = await getOfflineSession(shop);
+        if (!session) {
+            console.log(`[syncSubscriptions] Skipped ${shop}: no valid expiring offline token`);
+            if (dryRun) dryRunDetails.push({ shop, result: "skipped", reason: "no valid expiring offline token" });
+            return "skipped";
+        }
         const shopifyResult = await getActiveSubscription(session);
         if (!shopifyResult.success) {
             console.log(`[syncSubscriptions] Skipped ${shop}: ${shopifyResult.reason}`);

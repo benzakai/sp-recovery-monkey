@@ -47,14 +47,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
             for (let i = 0; i < allSessions.length; i += RENEW_BATCH_SIZE) {
                 const batch = allSessions.slice(i, i + RENEW_BATCH_SIZE);
                 const renewed = await Promise.all(batch.map(async (sessionRow) => {
-                    const session = (await getOfflineSession(sessionRow.shop)) ?? sessionRow;
+                    // leave out stores without a usable expiring token: their stored non-expiring
+                    // token is rejected by Shopify and any call with it keeps the token alert active
+                    const session = await getOfflineSession(sessionRow.shop);
+                    if (!session) return null;
                     return {
                         shopID: session.shop,
                         accessToken: session.accessToken,
                         expiresAt: toExpiresAt(session.expires),
                     };
                 }));
-                allData.push(...renewed);
+                allData.push(...renewed.filter(Boolean));
             }
             return jsonResponse({ success: true, data: allData }, 200);
         }
