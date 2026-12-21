@@ -3,6 +3,12 @@ import axios from "axios";
 import { getOfflineSession } from "./getOfflineSession";
 import fireStoreFetchService from "./fireStoreFetchService";
 import publishMessagePubSubService from "./publishMessagePubSubService";
+import { orderMatchesCheckout } from "./checkoutIdentity";
+
+// Docs in CheckoutsWithoutPhoneNumberUpdated store the raw webhook payload, which has no `id`
+// from API 2026-04. The webhook handler also saves the resolved key as `checkoutId` (and uses
+// it as the doc id), so prefer that.
+const checkoutKey = (checkout: any) => checkout?.checkoutId ?? checkout?.payload?.id;
 
 const logger = {
   info: (message: string, data?: any) => {
@@ -92,7 +98,7 @@ export default async function withoutPhoneCheckoutService() {
                     if (session) {
                         logger.debug(`Session found, fetching abandoned checkout data`, { checkoutId: checkout?.checkoutId, shop: session.shop });
 
-                        const getAbandonedCheckout = await publicGraphqlClient(session.shop, session.accessToken, AbandonedCheckoutsQuery(checkout?.payload?.id));
+                        const getAbandonedCheckout = await publicGraphqlClient(session.shop, session.accessToken, AbandonedCheckoutsQuery(checkoutKey(checkout)));
 
                         if (getAbandonedCheckout?.abandonedCheckouts?.nodes.length != 0) {
                             logger.debug(`Abandoned checkout exists in Shopify`, { checkoutId: checkout?.checkoutId });
@@ -125,7 +131,7 @@ export default async function withoutPhoneCheckoutService() {
 
                                     } else {
                                         logger.warn(`No phone number found in any source`, { checkoutId: checkout?.checkoutId });
-                                        await deleteOlderThan4HoursDocs(checkout?.createdAt.toDate(), checkout?.payload?.id, session?.shop);
+                                        await deleteOlderThan4HoursDocs(checkout?.createdAt.toDate(), checkoutKey(checkout), session?.shop);
                                     }
 
                                 } else if (customerDetails?.phone != null) {
@@ -135,17 +141,17 @@ export default async function withoutPhoneCheckoutService() {
 
                             } else {
                                 logger.warn(`No customer ID found, deleting checkout`, { checkoutId: checkout?.checkoutId });
-                                await deleteOlderThan4HoursDocs(checkout?.createdAt.toDate(), checkout?.payload?.id, session?.shop);
+                                await deleteOlderThan4HoursDocs(checkout?.createdAt.toDate(), checkoutKey(checkout), session?.shop);
                             }
 
                         } else {
                             logger.warn(`Abandoned checkout not found in Shopify, deleting from Firestore`, { checkoutId: checkout?.checkoutId });
-                            await deleteOlderThan4HoursDocs(checkout?.createdAt.toDate(), checkout?.payload?.id, session?.shop);
+                            await deleteOlderThan4HoursDocs(checkout?.createdAt.toDate(), checkoutKey(checkout), session?.shop);
                         }
 
                     } else {
                         logger.warn(`Session not found in database, deleting checkout`, { storeId: checkout?.storeId, checkoutId: checkout?.checkoutId });
-                        await deleteOlderThan4HoursDocs(checkout?.createdAt.toDate(), checkout?.payload?.id, checkout?.storeId);
+                        await deleteOlderThan4HoursDocs(checkout?.createdAt.toDate(), checkoutKey(checkout), checkout?.storeId);
                     }
                 }
 
@@ -344,7 +350,7 @@ async function getShopDomain(shop: string, accessToken: string) {
 }
 
 async function sendDataToPubSub(checkout: any, session: any, phone: any) {
-    logger.info(`Preparing to send checkout data to PubSub`, { checkoutId: checkout?.payload?.id, shop: session.shop, phone });
+    logger.info(`Preparing to send checkout data to PubSub`, { checkoutId: checkoutKey(checkout), shop: session.shop, phone });
     try {
         const STORE_ID = checkout?.storeId;
         const UpdateData = checkout?.payload;
@@ -361,35 +367,35 @@ async function sendDataToPubSub(checkout: any, session: any, phone: any) {
 
         logger.debug(`Fetching recent orders to check if order exists`, { shop: session.shop });
         const recentOrders = await fetchOrders(session.shop, session.accessToken);
-        const orderExists = recentOrders.some((order: any) => order.checkout_id == checkout?.payload?.id);
-        logger.info(`Order existence check completed`, { checkoutId: checkout?.payload?.id, orderExists });
+        const orderExists = recentOrders.some((order: any) => orderMatchesCheckout(order, checkoutKey(checkout), checkout?.payload?.token));
+        logger.info(`Order existence check completed`, { checkoutId: checkoutKey(checkout), orderExists });
         
         if (orderExists) {
-            logger.info(`Order already exists for this checkout, deleting without sending to PubSub`, { checkoutId: checkout?.payload?.id, shop: session.shop });
+            logger.info(`Order already exists for this checkout, deleting without sending to PubSub`, { checkoutId: checkoutKey(checkout), shop: session.shop });
             const checkoutRef = firestoreDatabase
                 .collection("CheckoutsWithoutPhoneNumberUpdated")
                 .doc(session.shop)
                 .collection("checkouts")
-                .doc(checkout?.payload?.id.toString());
+                .doc(String(checkoutKey(checkout)));
 
             await checkoutRef.delete();
         } else {
-            logger.info(`Publishing checkout to PubSub`, { checkoutId: checkout?.payload?.id, topic: "checkoutWithoutPhonenumber" });
+            logger.info(`Publishing checkout to PubSub`, { checkoutId: checkoutKey(checkout), topic: "checkoutWithoutPhonenumber" });
             await publishMessagePubSubService("checkoutWithoutPhonenumber", JSON.stringify(newObj));
             
             const checkoutRef = firestoreDatabase
                 .collection("CheckoutsWithoutPhoneNumberUpdated")
                 .doc(session.shop)
                 .collection("checkouts")
-                .doc(checkout?.payload?.id.toString());
+                .doc(String(checkoutKey(checkout)));
 
             await checkoutRef.delete();
-            logger.info(`Checkout published and deleted from Firestore`, { checkoutId: checkout?.payload?.id });
+            logger.info(`Checkout published and deleted from Firestore`, { checkoutId: checkoutKey(checkout) });
         }
 
         return { success: true };
     } catch (error) {
-        logger.error(`Error sending data to PubSub`, error, { checkoutId: checkout?.payload?.id, shop: session.shop });
+        logger.error(`Error sending data to PubSub`, error, { checkoutId: checkoutKey(checkout), shop: session.shop });
         return { success: false };
     }
 }

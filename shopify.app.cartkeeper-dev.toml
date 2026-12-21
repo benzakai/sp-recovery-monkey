@@ -1,0 +1,40 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "2e181722e15308bb7c8b7cd2e12bb3f2"
+name = "CartKeeper-dev"
+application_url = "https://fold-minds-self-adventures.trycloudflare.com/"
+embedded = true
+handle = "cartkeeper-dev-1"
+
+[build]
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2026-04"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks"
+  topics = [ "bulk_operations/finish", "orders/updated" ]
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_all_orders,read_checkouts,read_content,read_customers,read_orders,read_reports,read_themes,write_orders,write_products"
+
+[auth]
+redirect_urls = [
+  "https://fold-minds-self-adventures.trycloudflare.com/auth/callback",
+  "https://fold-minds-self-adventures.trycloudflare.com/auth/shopify/callback",
+  "https://fold-minds-self-adventures.trycloudflare.com/api/auth/callback"
+]
+
+[app_proxy]
+url = "https://fold-minds-self-adventures.trycloudflare.com"
+subpath = "external"
+prefix = "apps"
+
+[pos]
+embedded = false
+
+# Same declaration as shopify.app.toml (required for theme app extension + app proxy apps).
+[network_access]
+allowed_sources = [ "https://app.cartkeeper.co", "https://connect.cartkeeper.co" ]

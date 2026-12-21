@@ -4,6 +4,7 @@ import publishMessagePubSubService from "./publishMessagePubSubService";
 import fireStoreDeleteService from "./fireStoreDeleteService";
 import fireStoreCreateService from "./fireStoreCreateService";
 import fireStoreFetchService from "./fireStoreFetchService";
+import { orderMatchesCheckout } from "./checkoutIdentity";
 
 const logger = {
   info: (message: string, data?: any) => {
@@ -221,7 +222,7 @@ const handleOldCheckout = async (checkout: any, shop: string, token: string, ses
       logger.warn(`Failed to retrieve shop domain`, { shop, checkoutId });
     }
 
-    const orderExists = recentOrders.some((order: any) => order.checkout_id === checkoutId);
+    const orderExists = recentOrders.some((order: any) => orderMatchesCheckout(order, checkoutId, checkout.checkoutToken));
     logger.debug(`Checked if order exists for checkout`, { checkoutId, orderExists, shop });
 
     if (orderExists) {
@@ -657,6 +658,7 @@ async function handleAddAbandonedCheckouts(checkoutId: string, storeId: string, 
     await fireStoreCreateService("AbandonedCheckoutsData", checkoutId, {
       storeId,
       checkoutId,
+      checkoutToken: payload?.UpdateData?.token ?? null,
       customerId,
       payload: cleanedPayload,
       createdAt: new Date()

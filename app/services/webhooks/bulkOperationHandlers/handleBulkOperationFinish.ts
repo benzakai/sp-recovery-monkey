@@ -74,7 +74,8 @@ async function publishInChunks({
     greenAPIUrl: instance.apiUrl,
     provider: instance.provider,
   };
-  console.log("PUBLISHING MESSAGE TO PUBSUB >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> ", message)
+  // Log counts only: the message carries the store's Green API key and customers' phone numbers
+  console.log(`[BULK_SEND] ${instance.shop} publishing ${customers.length} customer(s) to bulk_sending`);
     await publishMessagePubSubService(
       "bulk_sending",
       JSON.stringify(message)

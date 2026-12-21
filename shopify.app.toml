@@ -7,7 +7,7 @@ embedded = true
 handle = "sp-recovery-monkey"
 
 [webhooks]
-api_version = "2024-10"
+api_version = "2026-04"
 
   [[webhooks.subscriptions]]
   uri = "/webhooks"

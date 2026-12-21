@@ -16,6 +16,7 @@ import fireStoreUpdateService from "~/services/fireStoreUpdateService";
 import { handleBulkOperationFinish } from "~/services/webhooks/bulkOperationHandlers/handleBulkOperationFinish";
 import { logoutInstance, deleteInstanceAccount } from "~/services/instance/instanceService";
 import { createHmac, timingSafeEqual } from "crypto";
+import { getCheckoutIdentifier } from "~/services/checkoutIdentity";
 
 const firestoreDatabase = new Firestore();
 const checkoutCollection = firestoreDatabase.collection('users');
@@ -121,6 +122,7 @@ const setCheckoutData = async (data: any, storeId: string) => {
     await fireStoreCreateService("users", String(data?.id), {
       storeId,
       checkoutId: data.id,
+      checkoutToken: data?.token ?? null,
       createdAt: new Date()
     }, {});
 
@@ -275,7 +277,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   (async () => {
     try {
       if (topic === "CHECKOUTS_UPDATE") {
-        const uniqueKey = `${topic}_${payload?.id}_${payload?.updated_at}`;
+        const uniqueKey = `${topic}_${getCheckoutIdentifier(payload)}_${payload?.updated_at}`;
         const isNew = await shouldProcessWebhook(uniqueKey, topic);
 
         if (!isNew) {
@@ -321,9 +323,7 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
     case "CHECKOUTS_CREATE":
       try {
 
-        const checkoutIdentifier =
-          payload?.id ??
-          (payload?.name ? payload.name.replace("#", "") : null);
+        const checkoutIdentifier = getCheckoutIdentifier(payload);
         // console.log("[CHECKOUTS_CREATE] payload?.id", payload?.id, "shop:", shop);
         // console.log("[CHECKOUTS_CREATE] payload.name", payload?.name, "shop:", shop);
         console.log(`[CHECKOUTS_CREATE] Resolved checkoutIdentifier: ${checkoutIdentifier}, shop: ${shop}`);
@@ -349,7 +349,7 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
         }
       } catch (error) {
         console.error(`[CHECKOUTS_CREATE ERROR]`, {
-          checkoutId: payload?.id ?? payload?.name,
+          checkoutId: getCheckoutIdentifier(payload),
           shop,
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack : undefined,
@@ -358,9 +358,7 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
       break;
     case "CHECKOUTS_UPDATE":
       try {
-        const checkoutIdentifier =
-          payload?.id ??
-          (payload?.name ? payload.name.replace("#", "") : null);
+        const checkoutIdentifier = getCheckoutIdentifier(payload);
         // console.log("[CHECKOUTS_UPDATE] payload?.id", payload?.id, "shop: ", shop)
         // console.log("[CHECKOUTS_UPDATE] payload.name", payload.name, "shop: ", shop)
         if (!checkoutIdentifier) {
@@ -418,7 +416,7 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
         }
       } catch (error) {
         console.error(`[CHECKOUTS_UPDATE ERROR]`, {
-          checkoutId: payload?.id ?? payload?.name,
+          checkoutId: getCheckoutIdentifier(payload),
           shop,
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack : undefined,
@@ -553,7 +551,7 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
 
     case 'ORDERS_CREATE':
       try {
-        console.log(`[ORDERS_CREATE] Processing - ID: ${payload?.id}, Checkout: ${payload?.checkout_id}`);
+        console.log(`[ORDERS_CREATE] Processing - ID: ${payload?.id}, Checkout: ${payload?.checkout_id ?? payload?.checkout_token}`);
         const orderCreateStart = Date.now();
 
         const processSalesStart = Date.now();
@@ -576,7 +574,7 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
       } catch (error) {
         console.error(`[ORDERS_CREATE ERROR]`, {
           orderId: payload?.id,
-          checkoutId: payload?.checkout_id,
+          checkoutId: payload?.checkout_id ?? payload?.checkout_token,
           shop,
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack : undefined,
@@ -586,14 +584,14 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
 
     case 'ORDERS_PAID':
       try {
-        console.log(`[ORDERS_PAID] Processing - Checkout: ${payload?.checkout_id}`);
+        console.log(`[ORDERS_PAID] Processing - Checkout: ${payload?.checkout_id ?? payload?.checkout_token}`);
         const paidStart = Date.now();
         handleOrdersPaidWebhookService(payload, shop);
-        logTiming(`[ORDERS_PAID] Handle order`, paidStart, { checkoutId: payload?.checkout_id });
-        console.log(`[ORDERS_PAID] Handled for checkout ${payload?.checkout_id}`);
+        logTiming(`[ORDERS_PAID] Handle order`, paidStart, { checkoutId: payload?.checkout_id ?? payload?.checkout_token });
+        console.log(`[ORDERS_PAID] Handled for checkout ${payload?.checkout_id ?? payload?.checkout_token}`);
       } catch (error) {
         console.error(`[ORDERS_PAID ERROR]`, {
-          checkoutId: payload?.checkout_id,
+          checkoutId: payload?.checkout_id ?? payload?.checkout_token,
           shop,
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack : undefined,
