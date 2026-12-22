@@ -278,6 +278,22 @@
     "emptyListDescription": "Try changing the filters or search term"
   },
   "settings": {
+    "judgemeEmail": {
+      "title": "Judge.me Email",
+      "description": "Connect Judge.me Email to send abandoned cart emails from CartKeeper events.",
+      "connect": "Connect Judge.me",
+      "reconnect": "Connect again",
+      "disconnect": "Disconnect",
+      "statusConnected": "Connected",
+      "statusDisabled": "Disabled in Judge.me",
+      "statusRevoked": "Disconnected in Judge.me",
+      "disabledBanner": "This connection is disabled in Judge.me. Enable CartKeeper again in Judge.me Email > Connected apps to resume sending events.",
+      "revokedBanner": "CartKeeper was removed from Judge.me Email. Connect again to resume sending events.",
+      "notConfigured": "The Judge.me connection isn't available yet.",
+      "connectError": "Couldn't start the Judge.me connection. Please try again.",
+      "disconnected": "Judge.me disconnected",
+      "disconnectError": "Couldn't disconnect Judge.me. Please try again."
+    },
     "title": "Settings",
     "subtitle": "Manage messages and reminders to enhance customer experience",
     "general": "General",

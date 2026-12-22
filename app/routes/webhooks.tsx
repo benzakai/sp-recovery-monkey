@@ -17,6 +17,7 @@ import { handleBulkOperationFinish } from "~/services/webhooks/bulkOperationHand
 import { logoutInstance, deleteInstanceAccount } from "~/services/instance/instanceService";
 import { createHmac, timingSafeEqual } from "crypto";
 import { getCheckoutIdentifier } from "~/services/checkoutIdentity";
+import { disconnectJudgeme } from "~/services/judgeme/judgemeConnection.server";
 
 const firestoreDatabase = new Firestore();
 const checkoutCollection = firestoreDatabase.collection('users');
@@ -463,6 +464,13 @@ const processWebhookTopic = async (topic: string, payload: any, shop: string, se
 
         // Always remove the sessions: after uninstall their tokens are revoked
         await db.session.deleteMany({ where: { shop } });
+
+        // Remove the Judge.me Email connection (no-op when the store never connected it)
+        try {
+          await disconnectJudgeme(shop);
+        } catch (error) {
+          console.error(`[APP_UNINSTALLED] Judge.me disconnect failed for ${shop}`, error);
+        }
 
         // deleting instance data
         try {

@@ -5,6 +5,7 @@ import fireStoreDeleteService from "./fireStoreDeleteService";
 import fireStoreCreateService from "./fireStoreCreateService";
 import fireStoreFetchService from "./fireStoreFetchService";
 import { orderMatchesCheckout } from "./checkoutIdentity";
+import { handleJudgemeAbandonedCheckout } from "./judgeme/judgemeEvents.server";
 
 const logger = {
   info: (message: string, data?: any) => {
@@ -251,6 +252,7 @@ const handleOldCheckout = async (checkout: any, shop: string, token: string, ses
           await sendDataToPubSub(objj);
           await handleAddAbandonedCheckouts(checkoutId.toString(), shop, objj);
           await setsubscriptionAbandonedCarts(objj);
+          await handleJudgemeAbandonedCheckout(shop, objj?.UpdateData);
           logger.info(`Successfully processed abandoned checkout with green api`, { checkoutId, shop });
         } else {
           logger.info(`No Green API data found, sending data without it`, { shop, checkoutId });
@@ -258,6 +260,7 @@ const handleOldCheckout = async (checkout: any, shop: string, token: string, ses
           await sendDataToPubSub(objj);
           await handleAddAbandonedCheckouts(checkoutId.toString(), shop, objj);
           await setsubscriptionAbandonedCarts(objj);
+          await handleJudgemeAbandonedCheckout(shop, objj?.UpdateData);
           logger.info(`Successfully processed abandoned checkout without Green API data`, { checkoutId, shop });
         }
       } else {

@@ -3,6 +3,7 @@ import React from 'react'
 import SkeletonLoading from './SkeletonLoading'
 import SettingsSecondBlock from './SettingsSecondBlock'
 import MultiselectTagCombobox from '../MultiselectTagCombobox'
+import JudgemeEmailCard from './JudgemeEmailCard'
 
 export default function SettingsSection({
     t,
@@ -61,6 +62,7 @@ export default function SettingsSection({
                             />
                         )}
                     </Card>
+                    <JudgemeEmailCard t={t} />
                     {/* <Card roundedAbove="sm">
                         <div className='p-4'>
                             <InlineStack wrap={false} gap="400">
