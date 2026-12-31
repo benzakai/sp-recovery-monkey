@@ -2,8 +2,11 @@ import { Button, SkeletonBodyText, SkeletonDisplayText, Text } from '@shopify/po
 import ToggleSwitch from '../SubscriptionPlan/ToggleSwitch';
 import { useCallback, useEffect, useState } from 'react';
 import { XIcon } from '@shopify/polaris-icons';
+import ConfirmationModal from '../ConfirmationModal';
 
-export default function PlanSection({ t, loadingPage, loadingButton, planName, handlePlanSelect, pageType }: any) {
+const DOWNGRADE_MODAL_ID = "confirmation_modal_downgrade_to_free";
+
+export default function PlanSection({ t, loadingPage, loadingButton, planName, handlePlanSelect, pageType, trialEligible }: any) {
     const [planIntervalType, setPlanIntervalType] = useState("Yearly");
     const [isHidden, setIsHidden] = useState(false);
 
@@ -22,12 +25,22 @@ export default function PlanSection({ t, loadingPage, loadingButton, planName, h
         }
     }, [planName]);
 
+    // Free has no monthly/yearly versions
     const isSelected = (type: string) =>
+        (type === "Free" && planName === "Free") ||
         (planIntervalType === "Monthly" && planName === type) ||
         (planIntervalType === "Yearly" && planName === `${type} Yearly`);
 
     const getPrice = (monthly: string, yearly: string) =>
         planIntervalType === "Monthly" ? monthly : yearly;
+
+    // moving to Free cancels the paid plan, so the merchant confirms it first
+    const showDowngradeModal = () => (document.getElementById(DOWNGRADE_MODAL_ID) as any)?.show();
+    const hideDowngradeModal = () => (document.getElementById(DOWNGRADE_MODAL_ID) as any)?.hide();
+    const confirmDowngrade = () => {
+        hideDowngradeModal();
+        handlePlanSelect("Free");
+    };
 
     const handleHide = useCallback(() => {
         setIsHidden(true);
@@ -169,34 +182,36 @@ export default function PlanSection({ t, loadingPage, loadingButton, planName, h
                                     )}
                                 </div>
 
-                                <div className={(pageType !== "settings" && plan.key === "Free") ? 'mt-14 ' : 'mt-6'}>
-                                    {((plan.key === "Free") ? false : true) && (
-                                        <div className="start_plan_button_section">
-                                            {(loadingPage || planName === "not set") ? (
-                                                <SkeletonDisplayText size="large" maxWidth="40ch" />
-                                            ) : (
-                                                <Button
-                                                    fullWidth
-                                                    size="large"
-                                                    loading={loadingButton === ((planIntervalType === "Monthly" || plan.key === "Free") ? plan.key : `${plan.key} Yearly`)}
-                                                    disabled={isSelected(plan.key)}
-                                                    onClick={() =>
-                                                        handlePlanSelect(
-                                                            (planIntervalType === "Monthly" || plan.key === "Free") ? plan.key : `${plan.key} Yearly`
+                                <div className={plan.key === "Free" ? 'mt-14 ' : 'mt-6'}>
+                                    <div className="start_plan_button_section">
+                                        {(loadingPage || planName === "not set") ? (
+                                            <SkeletonDisplayText size="large" maxWidth="40ch" />
+                                        ) : (
+                                            <Button
+                                                fullWidth
+                                                size="large"
+                                                loading={loadingButton === ((planIntervalType === "Monthly" || plan.key === "Free") ? plan.key : `${plan.key} Yearly`)}
+                                                disabled={isSelected(plan.key)}
+                                                onClick={() =>
+                                                    plan.key === "Free"
+                                                        ? showDowngradeModal()
+                                                        : handlePlanSelect(
+                                                            planIntervalType === "Monthly" ? plan.key : `${plan.key} Yearly`
                                                         )
-                                                    }
-                                                    variant="primary"
-                                                >
-                                                    {isSelected(plan.key)
-                                                        ? t("settings.planSelectedText")
+                                                }
+                                                variant="primary"
+                                            >
+                                                {isSelected(plan.key)
+                                                    ? t("settings.planSelectedText")
+                                                    : plan.key === "Free"
+                                                        ? t("settings.downgradeToFreeButton")
                                                         : t("settings.planNotSelectedText")}
-                                                </Button>
-                                            )}
-                                        </div>
-                                    )}
+                                            </Button>
+                                        )}
+                                    </div>
 
 
-                                    <ul className={`start_plan_list space-y-2 ${plan.key === "Free" ? "mt-[126px]" : "mt-4"}`}>
+                                    <ul className="start_plan_list space-y-2 mt-4">
                                         {plan.benefits.map((benefit: string, idx: number) => (
                                             <li className="start_plan_list_item" key={idx}>
                                                 {benefit}
@@ -206,7 +221,9 @@ export default function PlanSection({ t, loadingPage, loadingButton, planName, h
                                 </div>
                             </div>
 
-                            {(plan.key !== "Free") && (
+                            {/* the trial line follows the same rule as billing (planTrial.server.ts): shown only when the store's
+                                next plan really gets the 7-day trial, on every page */}
+                            {(plan.key !== "Free" && trialEligible) && (
                                 <div className="border-t border-gray-100 bg-gray-100 px-4 py-3">
                                     <p className="text-sm text-600 free-text">
                                         {t("settings.freeTrileText")}
@@ -217,6 +234,15 @@ export default function PlanSection({ t, loadingPage, loadingButton, planName, h
                     ))}
                 </div>
             </div>
+            <ConfirmationModal
+                handlePrimaryClick={confirmDowngrade}
+                handleSecondClick={hideDowngradeModal}
+                primaryButtonText={t("settings.downgradeConfirmButton")}
+                secondaryButtonText={t("settings.downgradeCancelButton")}
+                content={t("settings.downgradeConfirmMessage")}
+                title={t("settings.downgradeToFreeButton")}
+                id={DOWNGRADE_MODAL_ID}
+            />
         </div>
     );
 }

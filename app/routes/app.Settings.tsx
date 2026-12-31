@@ -2,8 +2,9 @@ import { Icon, Select, Text } from '@shopify/polaris';
 import { useEffect, useState } from 'react';
 import '../StartPage.css';
 import { useLoaderData, useSubmit, useActionData, useOutletContext } from '@remix-run/react';
-import { authenticate, STARTER_PLAN, PRO_PLAN, ADVANCE_PLAN, ADVANCE_PLAN_YEARLY, PRO_PLAN_YEARLY, STARTER_PLAN_YEARLY } from "../shopify.server";
-import fireStoreCreateService from '~/services/fireStoreCreateService';
+import { authenticate } from "../shopify.server";
+import { downgradeToFree, isTestStore as isTestShop } from '~/services/downgradeToFree.server';
+import { trialDaysFor } from '~/services/planTrial.server';
 import { isProPlanOrHigher } from '~/utils/plans';
 import { normalizeSettingsMessageTemplates, REVIEW_REQUEST_DURATIONS } from '~/utils/messageTemplates';
 import {
@@ -20,15 +21,12 @@ import TopSaleBanner from '~/components/global/TopSaleBanner';
 
 export const action = async ({ request }: any) => {
     const formData = await request.formData();
-    const { billing, session } = await authenticate.admin(request);
+    const { billing, session, admin } = await authenticate.admin(request);
     const actionType = formData.get("actionType");
     const selectedAppLanugage = formData.get("selectedAppLanugage");
     const planName = formData.get("planName");
     let savedLanguage;
-    const isTestStore = [
-        "nextgen-store-2.myshopify.com",
-        "cartkeeper-dev-store.myshopify.com",
-    ].includes(session.shop);
+    const isTestStore = isTestShop(session.shop);
 
     if (actionType === "languageChange") {
         const existingLanguage = await db.appLanguages.findUnique({
@@ -55,33 +53,22 @@ export const action = async ({ request }: any) => {
         }
     } else if (actionType === "planChange") {
         if (planName === "Free") {
-            const { hasActivePayment, appSubscriptions } = await billing.check({
-                plans: [STARTER_PLAN, PRO_PLAN, ADVANCE_PLAN, STARTER_PLAN_YEARLY, PRO_PLAN_YEARLY, ADVANCE_PLAN_YEARLY],
-                isTest: isTestStore,
-            });
-            const subscription = appSubscriptions?.[0];
-            const cancelledSubscription = await billing.cancel({
-                subscriptionId: subscription.id,
-                isTest: isTestStore,
-                // prorate: true,
-            });
-            // console.log("cancelledSubscription", cancelledSubscription);
-            await fireStoreCreateService("subscriptions", session.shop, {
-                storeId: session.shop,
-                plan: "Free",
-                status: "ACTIVE",
-                startDate: new Date().toISOString(),
-                endDate: ""
-            }, {});
+            try {
+                await downgradeToFree(billing, session.shop);
+            } catch (error) {
+                console.error(`[planChange] Downgrade to Free failed for ${session.shop}`, error);
+                return { success: false, planName };
+            }
         } else {
+            // same trial rule as every other plan page: 7 days on the store's first paid plan only
+            const trialDays = await trialDaysFor(admin);
             const okay = await billing.require({
                 plans: [planName],
                 isTest: isTestStore,
-                trialDays: 0,
                 onFailure: async () => billing.request({
                     plan: planName,
                     isTest: isTestStore,
-                    trialDays: 0
+                    trialDays
                 }),
             });
         }
@@ -91,13 +78,14 @@ export const action = async ({ request }: any) => {
 };
 
 export const loader = async ({ request }: any) => {
-    const { session } = await authenticate.admin(request);
+    const { session, admin } = await authenticate.admin(request);
     const languageData = await db.appLanguages.findUnique({
         where: {
             shop: session.shop
         }
     })
-    return { userSelectedLanguage: languageData?.language || "en", shop: session.shop };
+    const trialEligible = (await trialDaysFor(admin)) > 0;
+    return { userSelectedLanguage: languageData?.language || "en", shop: session.shop, trialEligible };
 }
 
 const languages = ['English', 'Español', 'العربية', 'Português', 'Deutsch', 'Français', 'Italiano']
@@ -172,7 +160,7 @@ const Settings = () => {
     })
     const [languageSearchValue, setLanguageSearchValue] = useState('');
     const [isMessageLoading, setMessageLoading] = useState(true)
-    const { selectedPlanName, permissions }: any = useOutletContext()
+    const { selectedPlanName, setSelectedPlanName, permissions }: any = useOutletContext()
     const activateButtons: { [key: string]: keyof typeof settings } = {
         followUpMessageActivateButton: 'isDurationToSendFollowUpMessageActivated',
         durationToSendMessageActivateButton: 'isDurationToSendMessageActivated',
@@ -193,11 +181,16 @@ const Settings = () => {
             if (actionData?.planName === "Free") {
                 setLoadingPlanButton(null)
                 setPlanName(actionData?.planName)
+                setSelectedPlanName?.("Free")
+                shopify.toast.show(t("global.toastMessage.downgradedToFree"))
             } else if (actionData?.savedAppLangnuage) {
                 i18n.changeLanguage(actionData?.savedAppLangnuage)
                 handleSaveSettings({ ...settings })
                 // shopify.toast.show(t("global.toastMessage.languageChangeSuccess"))
             }
+        } else if (actionData?.success === false && actionData?.planName === "Free") {
+            setLoadingPlanButton(null)
+            shopify.toast.show(t("global.toastMessage.planChangeFailed"), { isError: true })
         }
     }, [actionData])
 
@@ -523,6 +516,7 @@ const Settings = () => {
                         loadingButton={isLoadingPlanButton}
                         planName={planName}
                         handlePlanSelect={handlePlanSelect}
+                        trialEligible={loaderData?.trialEligible}
                         pageType={"settings"}
                     />
                 </div>
