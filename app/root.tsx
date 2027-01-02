@@ -23,6 +23,11 @@ export const links: LinksFunction = () => [
 ];
 
 export async function loader({ request }: any) {
+  // the login page is where a store is not known yet: Shopify's library refuses authenticate.admin() there (500),
+  // so it is shown in English without looking up the store's language
+  if (new URL(request.url).pathname.replace(/\/+$/, "") === "/auth/login") {
+    return { userSelectedLanguage: "en" };
+  }
   const { session } = await authenticate.admin(request)
   // console.log("session from rooot", session.shop);
   const languageData = await db.appLanguages.findUnique({
